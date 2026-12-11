@@ -1,0 +1,6 @@
+# PDF ufficiali SGM: restano solo sul Mac, non vanno pubblicati
+orari/
+# File di sistema del Mac
+.DS_Store
+# Impostazioni locali di Claude (anteprima sul Mac)
+.claude/

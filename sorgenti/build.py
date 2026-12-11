@@ -2,9 +2,7 @@ import sys, re, hashlib, pathlib
 src = pathlib.Path(sys.argv[1]).read_text()   # orari_S13.txt
 tpl = pathlib.Path(sys.argv[2]).read_text()
 out = pathlib.Path(sys.argv[3])
-start = src.index('=== DIREZIONE VERSO ECOTEKNE')
-end = src.index('=== DOMENICA')
-raw = src[start:end].strip()
+raw = src[src.index('=== VERSO ECOTEKNE'):].strip()   # corse di entrambe le direzioni
 assert '`' not in raw and '${' not in raw
 html = tpl.replace('__RAW__', raw)
 (out/'index.html').write_text(html)

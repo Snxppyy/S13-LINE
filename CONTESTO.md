@@ -1,0 +1,84 @@
+# S13 LINE: contesto e obiettivi del progetto
+
+Questo file spiega perché esiste l'app, cosa abbiamo deciso finora e dove vogliamo arrivare. Le regole di lavoro stanno in `CLAUDE.md`.
+
+## Cos'è
+
+S13 LINE è un'app web **non ufficiale** che mostra i prossimi passaggi del filobus **S13 di Lecce**, sulla tratta City Terminal (Foro Boario) ↔ Ecotekne (campus universitario). Serve a chi aspetta il bus e vuole sapere subito quando passa il prossimo, anche senza internet.
+
+- Sito: https://snxppyy.github.io/S13-LINE/
+- Repository: https://github.com/Snxppyy/S13-LINE (branch `main`, pubblicato con GitHub Pages)
+- Autore: Sosa (account GitHub Snxppyy), con poca esperienza tecnica: lavora insieme a Claude e decide cosa cambiare e quando pubblicare.
+
+## Per chi è
+
+- Utente tipo: lo **studente Unisalento** che prende l'S13 per andare al campus Ecotekne e tornare in città.
+- L'obiettivo è farla usare a **più persone possibile**, non solo a Sosa e agli amici.
+- Deve funzionare bene sia su **iPhone** sia su **Android**.
+- Tra gli studenti ci sono anche Erasmus e stranieri: per questo l'app avrà anche l'inglese.
+
+## L'idea di partenza
+
+La funzione principale, chiesta fin dall'inizio: **"ti dico dove mi trovo e tu mi dai gli orari"**. Scrivo (o tocco) la fermata in cui sono e vedo subito le prossime corse.
+
+Caso di prova usato per verificare che i calcoli siano giusti: **Porta Napoli, giovedì alle 16:17**
+- verso Ecotekne: 16:26, 16:39, 16:50
+- verso City Terminal: 16:18, 16:31, 16:42
+
+## Cosa fa oggi l'app
+
+- Casella "Dove ti trovi?" che capisce anche nomi abbreviati o scritti male (es. "porta bapoli", "foro boario", "economia").
+- Schema della linea con le fermate da toccare.
+- Ora di Lecce e prossime 3 corse per direzione, con "tra X min"; se oggi non bastano, completa con quelle di domani.
+- Scelta di un altro giorno o di un'altra ora, elenco di tutti gli orari del giorno, pulsante per copiare il risultato.
+- Si ricorda l'ultima fermata scelta.
+- Orari ufficiali SGM 2026/27 per quattro tipi di giorno: lunedì-giovedì, venerdì, sabato, domenica e festivi. Riconosce da sola i festivi nazionali (es. Natale, Pasquetta) e usa l'orario della domenica.
+- Avvisi per venerdì, sabato, domenica e festivi; in fondo alla pagina cita la fonte (sito SGM).
+- È una PWA: si installa sulla schermata Home, funziona offline e, quando esce una versione nuova, mostra il pulsante "Aggiorna".
+- Pagina Privacy: l'app non raccoglie dati, nessun tracking, nessun servizio di terze parti (anche il carattere Figtree è incluso nel sito).
+- Icona rossa con la scritta "S13", senza loghi dell'azienda di trasporto.
+- Interfaccia solo in italiano.
+
+## Decisioni prese (11/12/2026)
+
+- **Distribuzione**: per ora solo sito PWA (gratis, iPhone e Android, si aggiorna da solo). Si fa conoscere con link o QR code. Gli store restano un'idea per il futuro (vedi sotto).
+- **Linee**: oggi solo la S13; più avanti si aggiungeranno altre linee SGM utili agli studenti. Il nome resta "S13 LINE" e si ridecide quando arriva la seconda linea.
+- **Fonte degli orari**: il sito ufficiale SGM. L'app cita la fonte ("Fonte: sito SGM") e resta "App non ufficiale". In parallelo Sosa scrive a SGM per chiedere se va bene ripubblicarli.
+- **Giorni**: feriali (lun-ven), sabato e domenica hanno orari diversi; tutti vanno presi da SGM. I festivi usano l'orario della domenica. Orari estivi o speciali si aggiungono quando escono.
+- **Aggiornamenti**: quando cambiano orari, fermate o percorso, Sosa porta a Claude un file (txt, md o pdf); Claude aggiorna i dati e mostra cosa è cambiato.
+- **Contatto**: una email nuova dedicata all'app (da creare da parte di Sosa), da usare nella pagina Privacy e per le segnalazioni.
+- **Lingue**: italiano e inglese. La lingua si sceglie in automatico da quella del telefono, con un pulsante IT/EN per cambiarla; l'app si ricorda la scelta (da scrivere nella pagina Privacy).
+
+## Storia
+
+- **10/12/2026**: presi dal sito SGM gli orari feriali (`sorgenti/orari_S13.txt`) e creata la prima versione come pagina web su claude.ai.
+- **11/12/2026**:
+  - obiettivo fissato: trasformare l'app in un **sito PWA**. Fatto e online su GitHub Pages;
+  - scelto il nome **S13 LINE**;
+  - deciso: "da ora in poi miglioreremo quest'app insieme";
+  - creata la copia locale sul Mac (`~/S13-LINE`): si modifica qui e si pubblica su GitHub solo quando lo dico io;
+  - definita l'idea di progetto: pubblico, lingue, fonte, giorni, ordine di lavoro (vedi "Decisioni prese");
+  - Sosa ha scaricato i 4 PDF ufficiali SGM 2026/27 (cartella `orari/`). Confrontandoli si è scoperto che l'app sbagliava venerdì, sabato e domenica e che al ritorno mancavano 7 corse al giorno (quelle che partono da Economia). Gli orari ora vengono letti direttamente dai PDF (`sorgenti/estrai_pdf.py`) e l'app usa i quattro tipi di giorno.
+
+## Obiettivi
+
+**Fatto:** S13 LINE online come PWA gratuita, installabile e utilizzabile offline.
+
+**Prossimi passi, in quest'ordine:**
+1. ~~**Orari giusti**~~: fatto l'11/12/2026 (orari ufficiali per lun-gio, venerdì, sabato, domenica e festivi).
+2. **Contatto e fonte**: creare l'email dedicata e metterla nella pagina Privacy (oggi "[da completare]"); scrivere a SGM. (La fonte "sito SGM" è già citata in fondo alla pagina.)
+3. **Inglese**: tradurre l'interfaccia e la pagina Privacy, scelta automatica della lingua più pulsante IT/EN.
+4. **Altre linee**: preparare l'app per più linee e decidere quali aggiungere e con che nome.
+
+**Sempre:** tenere gli orari aggiornati a ogni cambio (quello invernale cade a metà dicembre: i dati del 10/12/2026 potrebbero scadere presto) e verificare se SGM pubblica gli orari come open data (GTFS): in quel caso meglio usare quelli.
+
+**Possibile futuro: pubblicare sugli store** (valutato l'11/12/2026, per ora si resta sulla PWA; le regole e i costi vanno ricontrollati prima di iscriversi):
+- **App Store (iPhone)**: Apple Developer Program 99 $ l'anno, serve Xcode (sul Mac) e impacchettare il sito con Capacitor. Rischio: Apple rifiuta spesso le app che sono solo un sito impacchettato (linea guida 4.2), quindi servirebbe qualcosa di nativo, come notifiche, un widget o il funzionamento offline.
+- **Google Play (Android)**: 25 $ una tantum; gli account personali nuovi devono fare un test chiuso con almeno 12 tester per 14 giorni prima di pubblicare.
+- Per entrambi: privacy policy (c'è già), nessun logo o nome che faccia sembrare l'app ufficiale.
+
+## Limiti da tenere presenti
+
+- Gli orari sono quelli programmati da SGM: possono cambiare senza preavviso (scioperi, deviazioni, nuovo orario). L'app invita sempre a controllare gli avvisi ufficiali alle fermate.
+- Festivi riconosciuti: solo quelli nazionali. Orari estivi o speciali non ancora gestiti.
+- Alcune fermate esistono in una sola direzione (dettagli in `CLAUDE.md`).
