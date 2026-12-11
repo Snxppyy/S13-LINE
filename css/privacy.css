@@ -1,0 +1,12 @@
+/* S13 LINE: stile della pagina Privacy. Colori e carattere stanno in base.css. */
+body{margin:0;font:17px/1.6 Figtree,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:680px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px}
+h2{font-size:19px;margin:26px 0 4px}
+p,li{margin:6px 0}
+.sub{color:var(--mute);font-size:14px}
+a{color:var(--red);font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#lang{font:inherit;font-size:14px;font-weight:800;letter-spacing:.04em;padding:6px 10px;min-height:36px;border-radius:10px;border:2px solid var(--rule);background:transparent;color:inherit;cursor:pointer}
+/* Mostra solo la lingua scelta (blocchi .it e .en). */
+html[lang=en] .it,html:not([lang=en]) .en{display:none}

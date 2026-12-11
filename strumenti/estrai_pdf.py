@@ -2,7 +2,10 @@
 
 Uso (serve la libreria pypdf, da installare in una cartella temporanea):
     python3 -m venv /tmp/venv-s13 && /tmp/venv-s13/bin/pip install pypdf
-    /tmp/venv-s13/bin/python estrai_pdf.py ../orari orari_S13.txt
+    /tmp/venv-s13/bin/python strumenti/estrai_pdf.py
+
+Senza argomenti legge orari/ e scrive dati/orari_S13.txt (percorsi dalla cartella del progetto).
+Si possono anche indicare: estrai_pdf.py <cartella PDF> <file di uscita>.
 
 Ogni orario viene assegnato alla sua colonna (corsa) e riga (fermata) in base
 alla posizione sulla pagina, così le celle vuote non spostano i numeri.
@@ -74,7 +77,9 @@ def sezione(titolo, feriale, festivo):
 
 
 def main():
-    cart, dest = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+    sito = pathlib.Path(__file__).resolve().parent.parent
+    cart = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else sito / 'orari'
+    dest = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else sito / 'dati' / 'orari_S13.txt'
     pdf = lambda n: cart / f'Orari di Direttrice - 2627 - {n}.PDF'
     a, af, ae = sezione('VERSO ECOTEKNE', pdf('S13a - Feriale'), pdf('S13a - Festivo'))
     r, rf, re_ = sezione('VERSO CITY TERMINAL', pdf('S13r - Feriale'), pdf('S13r - Festivo'))

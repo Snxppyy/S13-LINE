@@ -1,0 +1,71 @@
+/* S13 LINE: stile della pagina principale (index.html). Colori e carattere stanno in base.css. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:max(clamp(18px,3vw,36px),env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.brand{display:flex;align-items:center;gap:14px}
+.badge{background:var(--red);color:#fff;font-weight:800;font-size:28px;line-height:1;padding:10px 14px;border-radius:10px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.clock{text-align:right}
+.lang{min-height:36px;padding:4px 10px;font-weight:800;font-size:14px;letter-spacing:.04em;display:block;margin:0 0 6px auto}
+.clock b{font-size:clamp(32px,6vw,44px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.clock div{color:var(--mute);font-size:14px}
+.find{margin-top:22px;position:relative}
+.find label{font-weight:800;font-size:20px;display:block;margin-bottom:6px}
+.findHead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 12px;margin-bottom:6px}
+.findHead label{margin-bottom:0}
+.near{min-height:40px;padding:6px 12px;font-size:15px}
+.find input{width:100%;font:inherit;font-size:18px;padding:13px 16px;border:2px solid var(--rule);border-radius:12px;background:var(--bg);color:var(--ink)}
+.find input:focus{outline:none;border-color:var(--red)}
+#sug{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);border:2px solid var(--rule);border-radius:12px;box-shadow:0 10px 30px #0003}
+#sug:empty{display:none}
+#sug li{padding:11px 12px;border-radius:8px;cursor:pointer}
+#sug li[aria-selected=true],#sug li:hover{background:var(--soft)}
+#sug .no{color:var(--mute);cursor:default}
+.line{margin:18px 0 6px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px}
+.line ol{display:flex;list-style:none;margin:0;padding:118px 24px 0 8px;position:relative;width:max-content}
+.line ol::before{content:"";position:absolute;left:30px;right:46px;bottom:17px;height:10px;border-radius:5px;background:var(--red)}
+.line li{width:50px;flex:none;position:relative;scroll-snap-align:center}
+.line button{all:unset;cursor:pointer;display:block;width:44px;height:44px;position:relative;border-radius:50%}
+.line button::after{content:"";position:absolute;left:11px;top:11px;width:22px;height:22px;border-radius:50%;background:var(--bg);border:5px solid var(--red);box-sizing:border-box;transition:transform .15s}
+.line button:focus-visible{outline:3px solid var(--blue)}
+.line button[aria-pressed=true]::after{background:var(--red);border-color:var(--ink);transform:scale(1.35)}
+.line span{position:absolute;left:22px;bottom:44px;transform-origin:0 100%;transform:rotate(-50deg);white-space:nowrap;font-size:13px;font-weight:600;pointer-events:none}
+.line button[aria-pressed=true]+span{font-weight:800;color:var(--red)}
+.mode{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:var(--mute);font-size:14px}
+.mode select,.mode input{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+.btn{font:inherit;font-size:15px;font-weight:600;padding:9px 14px;min-height:44px;border-radius:10px;border:2px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--ink)}.btn:focus-visible{outline:3px solid var(--blue)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.stop{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin-top:26px;border-top:3px solid var(--ink);padding-top:14px}
+.stop h2{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:800}
+.geo{margin:8px 0 0;font-weight:600;color:var(--mute)}
+.note{background:var(--soft);border-left:5px solid var(--amber);padding:10px 14px;margin:14px 0 0;border-radius:6px}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:16px}
+.board{background:var(--soft);border-radius:16px;padding:16px 18px 10px}
+.board h3{margin:0 0 6px;font-size:20px;font-weight:800;display:flex;align-items:center;gap:10px}
+.board h3 i{width:16px;height:16px;border-radius:50%;flex:none}
+.E i{background:var(--blue)}.C i{background:var(--amber)}
+.dep{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 16px;padding:10px 0;border-top:1px solid var(--rule)}
+.dep:first-of-type{border-top:0}
+.dep b{font-size:clamp(34px,7vw,44px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.05;white-space:nowrap}
+.dep:first-of-type b{color:var(--red)}
+.dep span{font-size:18px;font-weight:600;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--mute);border:1px solid var(--rule);border-radius:99px;padding:1px 8px;margin-left:6px;font-style:normal}
+.empty{color:var(--mute);padding:10px 0}
+details{margin-top:22px;border-top:1px solid var(--rule);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.all h4{margin:14px 0 6px}
+.times{display:flex;flex-wrap:wrap;gap:4px 12px;font-variant-numeric:tabular-nums}
+.times .past{color:var(--mute);opacity:.55}
+.foot{color:var(--mute);font-size:13px;margin-top:26px}
+.foot a{color:inherit}
+.hide{display:none!important}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--soft);border-radius:12px;padding:10px 14px;margin-top:16px;font-size:15px}
+.bar p{margin:0;flex:1 1 220px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:#2ea043}
+.pill.off::before{background:var(--amber)}
+@media(max-width:600px){.clock{text-align:left}.lang{margin-left:0}.line span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.line button::after{transition:none}}

@@ -6,8 +6,32 @@ Sito: https://snxppyy.github.io/S13-LINE/
 
 Non collegata all'azienda di trasporto. Orari ufficiali SGM 2026/27 (lunedì-giovedì, venerdì, sabato, domenica e festivi), presi dai PDF del sito SGM.
 
+## Struttura
+
+```
+index.html            pagina principale
+privacy.html          informativa privacy (italiano e inglese)
+manifest.webmanifest  dati per l'installazione come app
+sw.js                 service worker per l'uso offline (generato)
+css/                  stile: base.css (colori e carattere), app.css, privacy.css
+js/                   codice: app.js (interfaccia), calcolo.js (orari e ricerca),
+                      testi.js (italiano e inglese), pwa.js (offline e installazione)
+js/linee/             dati di ogni linea: s13-fermate.js, s13-orari.js (generato)
+dati/orari_S13.txt    tutte le corse, una riga per corsa (generato dai PDF)
+strumenti/            build.py, estrai_pdf.py, modello del service worker
+fonts/  icons/        carattere Figtree e icone
+```
+
+## Provare sul computer
+
+```bash
+python3 -m http.server 8000
+```
+
+Poi apri http://localhost:8000.
+
 ## Aggiornare gli orari
 
-1. Metti i nuovi PDF SGM in `orari/` e rigenera `sorgenti/orari_S13.txt` con `sorgenti/estrai_pdf.py` (istruzioni in cima allo script). Per l'interfaccia modifica `sorgenti/index.tpl.html`.
-2. Dalla cartella `sorgenti/`: `python3 build.py orari_S13.txt index.tpl.html .. sw.tpl.js`
+1. Metti i nuovi PDF SGM in `orari/` (non pubblicata) e rigenera `dati/orari_S13.txt` con `strumenti/estrai_pdf.py` (istruzioni in cima allo script). Le fermate si modificano in `js/linee/s13-fermate.js`.
+2. Rigenera il sito: `python3 strumenti/build.py`
 3. Pubblica: il service worker cambia versione da solo e sui telefoni compare "Aggiorna".

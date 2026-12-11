@@ -1,17 +1,27 @@
-// Service worker dell'app Orari S13: salva l'app sul telefono per usarla offline.
+// Service worker di S13 LINE (modello: build.py lo copia in sw.js): salva l'app sul telefono per usarla offline.
 // La versione cambia da sola quando cambia un file, così il telefono scarica l'aggiornamento.
-const CACHE = 's13-6063a5de49';
+const CACHE = 's13-5251b9bd89';
 const FILES = [
   "./",
   "index.html",
   "privacy.html",
   "manifest.webmanifest",
+  "css/app.css",
+  "css/base.css",
+  "css/privacy.css",
+  "js/app.js",
+  "js/calcolo.js",
+  "js/linee/s13-fermate.js",
+  "js/linee/s13-orari.js",
+  "js/privacy.js",
+  "js/pwa.js",
+  "js/testi.js",
   "fonts/figtree-latin.woff2",
+  "icons/apple-touch-icon.png",
+  "icons/favicon-32.png",
   "icons/icon-192.png",
   "icons/icon-512.png",
-  "icons/icon-maskable-512.png",
-  "icons/apple-touch-icon.png",
-  "icons/favicon-32.png"
+  "icons/icon-maskable-512.png"
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

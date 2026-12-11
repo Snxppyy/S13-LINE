@@ -29,6 +29,7 @@ Caso di prova usato per verificare che i calcoli siano giusti: **Porta Napoli, g
 
 - Casella "Dove ti trovi?" che capisce anche nomi abbreviati o scritti male (es. "porta bapoli", "foro boario", "economia").
 - Schema della linea con le fermate da toccare.
+- **Fermata più vicina**: all'apertura legge la posizione del telefono e mostra la fermata S13 più vicina (entro 1 km), con il pulsante "📍 Vicino a me" per rifarlo a mano. La posizione resta sul telefono.
 - Ora di Lecce e prossime 3 corse per direzione, con "tra X min"; se oggi non bastano, completa con quelle di domani.
 - Scelta di un altro giorno o di un'altra ora, elenco di tutti gli orari del giorno, pulsante per copiare il risultato.
 - Si ricorda l'ultima fermata scelta.
@@ -59,6 +60,8 @@ Caso di prova usato per verificare che i calcoli siano giusti: **Porta Napoli, g
   - creata la copia locale sul Mac (`~/S13-LINE`): si modifica qui e si pubblica su GitHub solo quando lo dico io;
   - definita l'idea di progetto: pubblico, lingue, fonte, giorni, ordine di lavoro (vedi "Decisioni prese");
   - Sosa ha scaricato i 4 PDF ufficiali SGM 2026/27 (cartella `orari/`). Confrontandoli si è scoperto che l'app sbagliava venerdì, sabato e domenica e che al ritorno mancavano 7 corse al giorno (quelle che partono da Economia). Gli orari ora vengono letti direttamente dai PDF (`sorgenti/estrai_pdf.py`) e l'app usa i quattro tipi di giorno.
+  - riordinati file e codice come un progetto professionale: stile in `css/`, codice in `js/` diviso per argomento, dati delle linee in `js/linee/` e `dati/`, script in `strumenti/` (prima `sorgenti/`). Il sito si rigenera con `python3 strumenti/build.py`. Corretto l'errore "undefined" nei titoli di "Tutti gli orari". L'app per chi la usa è rimasta identica.
+  - nuova funzione "fermata più vicina" con la posizione del telefono. Coordinate delle fermate prese dai dati GTFS ufficiali SGM del Comune di Lecce (CC BY 4.0); Ecotekne-Campus, fermata nuova del 2026/27 assente da quei dati, l'ha indicata Sosa. Aggiornata la pagina Privacy.
 
 ## Obiettivi
 
@@ -82,3 +85,4 @@ Caso di prova usato per verificare che i calcoli siano giusti: **Porta Napoli, g
 - Gli orari sono quelli programmati da SGM: possono cambiare senza preavviso (scioperi, deviazioni, nuovo orario). L'app invita sempre a controllare gli avvisi ufficiali alle fermate.
 - Festivi riconosciuti: quelli nazionali; il 26 agosto (Sant'Oronzo) la S13 non passa. Orari estivi o speciali non ancora gestiti.
 - Alcune fermate esistono in una sola direzione (dettagli in `CLAUDE.md`).
+- Il Comune di Lecce pubblica anche gli orari SGM in formato GTFS (open data): la versione trovata l'11/12/2026 era del 2025, quindi per gli orari 2026/27 restano i PDF.

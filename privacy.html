@@ -6,20 +6,8 @@
 <title>Privacy · S13 LINE</title>
 <meta name="theme-color" content="#e6261f">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<style>
-@font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(fonts/figtree-latin.woff2) format('woff2')}
-:root{color-scheme:light dark}
-body{margin:0;font:17px/1.6 Figtree,system-ui,sans-serif;background:light-dark(#fff,#0e1116);color:light-dark(#10131a,#eef1f6)}
-main{max-width:680px;margin:0 auto;padding:28px 18px 48px}
-h1{font-size:30px;line-height:1.1;margin:0 0 6px}
-h2{font-size:19px;margin:26px 0 4px}
-p,li{margin:6px 0}
-.sub{color:light-dark(#5b6270,#9aa3b2);font-size:14px}
-a{color:#e6261f;font-weight:600}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-#lang{font:inherit;font-size:14px;font-weight:800;letter-spacing:.04em;padding:6px 10px;min-height:36px;border-radius:10px;border:2px solid light-dark(#dde1e7,#2a303b);background:transparent;color:inherit;cursor:pointer}
-html[lang=en] .it,html:not([lang=en]) .en{display:none}
-</style>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/privacy.css">
 </head>
 <body>
 <main>
@@ -41,8 +29,11 @@ html[lang=en] .it,html:not([lang=en]) .en{display:none}
 <h2>Hosting</h2>
 <p>Il sito è ospitato da un servizio di hosting statico. Come per qualsiasi sito, il fornitore dell'hosting può registrare nei propri log tecnici l'indirizzo IP e il tipo di browser di chi visita, per motivi di sicurezza e funzionamento. Questi log non sono accessibili né usati da chi gestisce l'app.</p>
 
+<h2>Posizione</h2>
+<p>Quando apri l'app o premi "Vicino a me", l'app chiede al telefono la tua posizione per mostrarti la fermata S13 più vicina. Il calcolo avviene solo sul telefono: la posizione non viene inviata a nessuno, né salvata (resta salvata solo la fermata scelta, come quando la tocchi tu). Puoi rifiutare o revocare il permesso dalle impostazioni del telefono o del browser: l'app funziona lo stesso, scrivendo o toccando la fermata.</p>
+
 <h2>Orari</h2>
-<p>App non ufficiale, non collegata all'azienda di trasporto. Gli orari sono quelli ufficiali 2026/27 pubblicati sul sito SGM: possono cambiare senza preavviso. Controlla sempre gli avvisi ufficiali alle fermate.</p>
+<p>App non ufficiale, non collegata all'azienda di trasporto. Gli orari sono quelli ufficiali 2026/27 pubblicati sul sito SGM: possono cambiare senza preavviso. Controlla sempre gli avvisi ufficiali alle fermate. La posizione delle fermate viene dai dati GTFS di SGM pubblicati dal Comune di Lecce (licenza CC BY 4.0).</p>
 
 <h2>Contatti</h2>
 <p>Per domande su questa informativa o per segnalare un orario sbagliato scrivi a: <a id="contact" href="mailto:s13lecceline@gmail.com">s13lecceline@gmail.com</a>.</p>
@@ -64,24 +55,16 @@ html[lang=en] .it,html:not([lang=en]) .en{display:none}
 <h2>Hosting</h2>
 <p>The site is served by a static hosting service. As with any website, the hosting provider may record the IP address and browser type of visitors in its technical logs, for security and operational reasons. These logs are not accessed or used by whoever runs the app.</p>
 
+<h2>Location</h2>
+<p>When you open the app or tap "Near me", the app asks your phone for your location to show you the nearest S13 stop. The calculation happens only on your phone: your location is never sent to anyone or saved (only the chosen stop is saved, as when you tap it yourself). You can refuse or revoke the permission in your phone or browser settings: the app still works by typing or tapping your stop.</p>
+
 <h2>Timetable</h2>
-<p>Unofficial app, not affiliated with the transport company. The times are the official 2026/27 timetable published on the SGM website and may change without notice. Always check the official notices at the stops.</p>
+<p>Unofficial app, not affiliated with the transport company. The times are the official 2026/27 timetable published on the SGM website and may change without notice. Always check the official notices at the stops. Stop locations come from the SGM GTFS data published by the Municipality of Lecce (CC BY 4.0 licence).</p>
 
 <h2>Contact</h2>
 <p>For questions about this notice or to report a wrong time, write to: <a href="mailto:s13lecceline@gmail.com">s13lecceline@gmail.com</a>.</p>
 </div>
 </main>
-<script>
-{
-// Stessa lingua dell'app: scelta salvata, altrimenti quella del telefono.
-let lang='it';
-try{const v=localStorage.getItem('s13-lingua');lang=v==='it'||v==='en'?v:((navigator.languages||[navigator.language||'it'])[0]||'it').toLowerCase().startsWith('it')?'it':'en'}catch(e){}
-const b=document.getElementById('lang');
-const apply=()=>{document.documentElement.lang=lang;b.textContent=lang==='it'?'EN':'IT';b.lang=lang==='it'?'en':'it';b.setAttribute('aria-label',lang==='it'?'Switch to English':'Passa all\'italiano')};
-b.hidden=false;
-b.addEventListener('click',()=>{lang=lang==='it'?'en':'it';try{localStorage.setItem('s13-lingua',lang)}catch(e){}apply()});
-apply();
-}
-</script>
+<script src="js/privacy.js"></script>
 </body>
 </html>
