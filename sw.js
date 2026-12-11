@@ -1,6 +1,6 @@
 // Service worker dell'app Orari S13: salva l'app sul telefono per usarla offline.
 // La versione cambia da sola quando cambia un file, così il telefono scarica l'aggiornamento.
-const CACHE = 's13-1a67261546';
+const CACHE = 's13-2aae116e86';
 const FILES = [
   "./",
   "index.html",
