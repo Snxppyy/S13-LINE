@@ -37,7 +37,7 @@ Caso di prova usato per verificare che i calcoli siano giusti: **Porta Napoli, g
 - È una PWA: si installa sulla schermata Home, funziona offline e, quando esce una versione nuova, mostra il pulsante "Aggiorna".
 - Pagina Privacy: l'app non raccoglie dati, nessun tracking, nessun servizio di terze parti (anche il carattere Figtree è incluso nel sito).
 - Icona rossa con la scritta "S13", senza loghi dell'azienda di trasporto.
-- Interfaccia solo in italiano.
+- Italiano e inglese: la lingua parte da quella del telefono e si cambia con il pulsante IT/EN, che l'app ricorda. Anche la pagina Privacy è nelle due lingue.
 
 ## Decisioni prese (11/12/2026)
 
@@ -46,7 +46,7 @@ Caso di prova usato per verificare che i calcoli siano giusti: **Porta Napoli, g
 - **Fonte degli orari**: il sito ufficiale SGM. L'app cita la fonte ("Fonte: sito SGM") e resta "App non ufficiale". In parallelo Sosa scrive a SGM per chiedere se va bene ripubblicarli.
 - **Giorni**: feriali (lun-ven), sabato e domenica hanno orari diversi; tutti vanno presi da SGM. I festivi usano l'orario della domenica. Orari estivi o speciali si aggiungono quando escono.
 - **Aggiornamenti**: quando cambiano orari, fermate o percorso, Sosa porta a Claude un file (txt, md o pdf); Claude aggiorna i dati e mostra cosa è cambiato.
-- **Contatto**: una email nuova dedicata all'app (da creare da parte di Sosa), da usare nella pagina Privacy e per le segnalazioni.
+- **Contatto**: email dedicata all'app **s13lecceline@gmail.com**, nella pagina Privacy e per le segnalazioni di orari sbagliati.
 - **Lingue**: italiano e inglese. La lingua si sceglie in automatico da quella del telefono, con un pulsante IT/EN per cambiarla; l'app si ricorda la scelta (da scrivere nella pagina Privacy).
 
 ## Storia
@@ -66,8 +66,8 @@ Caso di prova usato per verificare che i calcoli siano giusti: **Porta Napoli, g
 
 **Prossimi passi, in quest'ordine:**
 1. ~~**Orari giusti**~~: fatto l'11/12/2026 (orari ufficiali per lun-gio, venerdì, sabato, domenica e festivi).
-2. **Contatto e fonte**: creare l'email dedicata e metterla nella pagina Privacy (oggi "[da completare]"); scrivere a SGM. (La fonte "sito SGM" è già citata in fondo alla pagina.)
-3. **Inglese**: tradurre l'interfaccia e la pagina Privacy, scelta automatica della lingua più pulsante IT/EN.
+2. **Contatto e fonte**: email dedicata nella pagina Privacy e fonte citata nell'app (fatto l'11/12/2026). Resta da fare: Sosa scrive a SGM per chiedere se va bene ripubblicare gli orari.
+3. ~~**Inglese**~~: fatto l'11/12/2026 (app e pagina Privacy, scelta automatica più pulsante IT/EN).
 4. **Altre linee**: preparare l'app per più linee e decidere quali aggiungere e con che nome.
 
 **Sempre:** tenere gli orari aggiornati a ogni cambio (quello invernale cade a metà dicembre: i dati del 10/12/2026 potrebbero scadere presto) e verificare se SGM pubblica gli orari come open data (GTFS): in quel caso meglio usare quelli.
@@ -80,5 +80,5 @@ Caso di prova usato per verificare che i calcoli siano giusti: **Porta Napoli, g
 ## Limiti da tenere presenti
 
 - Gli orari sono quelli programmati da SGM: possono cambiare senza preavviso (scioperi, deviazioni, nuovo orario). L'app invita sempre a controllare gli avvisi ufficiali alle fermate.
-- Festivi riconosciuti: solo quelli nazionali. Orari estivi o speciali non ancora gestiti.
+- Festivi riconosciuti: quelli nazionali; il 26 agosto (Sant'Oronzo) la S13 non passa. Orari estivi o speciali non ancora gestiti.
 - Alcune fermate esistono in una sola direzione (dettagli in `CLAUDE.md`).

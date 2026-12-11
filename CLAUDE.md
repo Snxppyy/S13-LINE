@@ -61,6 +61,7 @@ Se nei dati qualcosa non è chiaro o sembra un errore (es. un simbolo nuovo nei 
 - **Quattro tipi di giorno**: lunedì-giovedì (LG), venerdì (VE), sabato (SA), domenica e festivi (FE). Le corse lun-ven (LV) valgono sia per LG sia per VE.
 - **Simboli dei PDF**: ① lun-ven, ② lun-gio, ③ venerdì, ④ sabato. Le corse **senza simbolo** (verso Ecotekne 06:00, 06:48, 08:09 "AG"; verso City Terminal 06:24 e 07:12 da Fiorini) passano **lun-ven**, non il sabato (confermato da Sosa l'11/12/2026).
 - **Festivi**: orario della domenica. L'app riconosce da sola i festivi nazionali (Capodanno, Epifania, Pasquetta, 25 aprile, 1° maggio, 2 giugno, Ferragosto, Ognissanti, Immacolata, Natale, Santo Stefano). Orari estivi o di periodi speciali si aggiungono quando escono.
+- **26 agosto (Sant'Oronzo)**: la S13 non passa per tutto il giorno (confermato da Sosa l'11/12/2026). In `index.tpl.html` è nella lista `NO_SERVICE`.
 - **Corse da Economia**: alcune corse verso City Terminal partono da Ecotekne-Economia (sono quelle che tornano dal giro di Alvar Aalto e Ospedale) e non passano da Fiorini e Ingegneria.
 - **City Terminal** verso Ecotekne: nei PDF ha due righe (fermate 145 e 146, a 1 minuto); l'app usa la prima.
 - **Massaia** (verso Ecotekne) e **Massaglia** (verso City Terminal) sono la stessa fermata: nell'app è "Massaglia".
@@ -75,5 +76,5 @@ Se nei dati qualcosa non è chiaro o sembra un errore (es. un simbolo nuovo nei 
 - Va citata la fonte degli orari: "Fonte: sito SGM".
 - Nessun tracking, statistica, pubblicità, cookie o risorsa di terze parti (CDN, font esterni, mappe): tutto è servito dal sito stesso. Se una modifica lo richiederebbe, chiedimelo prima.
 - Se cambia cosa resta salvato sul telefono, aggiorna anche `privacy.html` e la data "Ultimo aggiornamento".
-- **Lingue**: l'interfaccia sarà in italiano e inglese (vedi `CONTESTO.md`). Finché l'inglese non c'è, resta tutta in italiano; dopo, ogni testo nuovo va scritto in entrambe le lingue.
+- **Lingue**: l'app è in **italiano e inglese**. Tutti i testi dell'app stanno nell'oggetto `L` in `index.tpl.html` (`L.it` e `L.en`); i testi fissi della pagina sono collegati con gli attributi `data-t`, `data-tp` (segnaposto) e `data-ta` (etichette per l'accessibilità). La pagina `privacy.html` ha le due versioni nella stessa pagina (blocchi `.it` e `.en`). **Ogni testo nuovo va scritto in entrambe le lingue.** I nomi delle fermate restano in italiano.
 - Oggi la linea è solo la S13, ma più avanti arriveranno altre linee: quando tocchi dati o struttura, evita scelte che rendano difficile aggiungerle.

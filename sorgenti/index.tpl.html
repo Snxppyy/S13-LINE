@@ -29,6 +29,7 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
 h1{font-size:clamp(24px,4vw,34px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
 .sub{color:var(--mute);font-size:14px;margin-top:4px}
 .clock{text-align:right}
+.lang{min-height:36px;padding:4px 10px;font-weight:800;font-size:14px;letter-spacing:.04em;display:block;margin:0 0 6px auto}
 .clock b{font-size:clamp(32px,6vw,44px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
 .clock div{color:var(--mute);font-size:14px}
 .find{margin-top:22px;position:relative}
@@ -83,42 +84,42 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
 .pill::before{content:"";width:8px;height:8px;border-radius:50%;background:#2ea043}
 .pill.off::before{background:var(--amber)}
-@media(max-width:600px){.clock{text-align:left}.line span{font-size:12px}}
+@media(max-width:600px){.clock{text-align:left}.lang{margin-left:0}.line span{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.line button::after{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <div class="brand"><div class="badge" aria-hidden="true">S13</div><div><h1>S13 LINE</h1><div class="sub">Filobus S13 Lecce · City Terminal (Foro Boario) ↔ Ecotekne</div></div></div>
-  <div class="clock"><b id="clk">--:--</b><div id="day">ora di Lecce</div></div>
+  <div class="brand"><div class="badge" aria-hidden="true">S13</div><div><h1>S13 LINE</h1><div class="sub" data-t="sub">Filobus S13 Lecce · City Terminal (Foro Boario) ↔ Ecotekne</div></div></div>
+  <div class="clock"><button class="btn lang" id="lang" type="button" lang="en" aria-label="Switch to English">EN</button><b id="clk">--:--</b><div id="day">ora di Lecce</div></div>
 </header>
 
-<div id="update" class="bar hide" role="status"><p>È disponibile una versione aggiornata degli orari.</p><button class="btn primary" id="reload" type="button">Aggiorna</button></div>
-<div id="install" class="bar hide"><p id="installTxt">Aggiungi l'app alla schermata Home: si apre come un'app e funziona anche senza internet.</p><button class="btn primary" id="installBtn" type="button">Installa</button><button class="btn" id="installNo" type="button">Non ora</button></div>
+<div id="update" class="bar hide" role="status"><p data-t="update">È disponibile una versione aggiornata degli orari.</p><button class="btn primary" id="reload" type="button" data-t="reload">Aggiorna</button></div>
+<div id="install" class="bar hide"><p id="installTxt" data-t="install">Aggiungi l'app alla schermata Home: si apre come un'app e funziona anche senza internet.</p><button class="btn primary" id="installBtn" type="button" data-t="installBtn">Installa</button><button class="btn" id="installNo" type="button" data-t="installNo">Non ora</button></div>
 
 <div class="find">
-  <label for="q">Dove ti trovi?</label>
-  <input id="q" type="search" autocomplete="off" placeholder="Scrivi la fermata, es. porta napoli, foro boario, economia" role="combobox" aria-controls="sug" aria-expanded="false">
+  <label for="q" data-t="where">Dove ti trovi?</label>
+  <input id="q" type="search" autocomplete="off" placeholder="Scrivi la fermata, es. porta napoli, foro boario, economia" data-tp="ph" role="combobox" aria-controls="sug" aria-expanded="false">
   <ul id="sug" role="listbox"></ul>
 </div>
 
-<nav class="line" aria-label="Fermate della linea S13"><ol id="line"></ol></nav>
+<nav class="line" aria-label="Fermate della linea S13" data-ta="lineAria"><ol id="line"></ol></nav>
 
 <div class="mode">
   <span id="modeTxt">Orari calcolati sull'ora attuale.</span>
-  <button class="btn" id="other" type="button">Scegli un altro giorno o ora</button>
+  <button class="btn" id="other" type="button" data-t="other">Scegli un altro giorno o ora</button>
   <span id="custom" class="hide">
-    <select id="cday" aria-label="Giorno"></select>
-    <input id="ctime" type="time" aria-label="Ora">
-    <button class="btn" id="now" type="button">Torna ad adesso</button>
+    <select id="cday" aria-label="Giorno" data-ta="dayAria"></select>
+    <input id="ctime" type="time" aria-label="Ora" data-ta="timeAria">
+    <button class="btn" id="now" type="button" data-t="now">Torna ad adesso</button>
   </span>
 </div>
 
 <section id="out"></section>
 
-<p class="foot">Orari ufficiali 2026/27 (fonte: sito SGM): lunedì-giovedì, venerdì, sabato, domenica e festivi. Nei festivi vale l'orario della domenica.<br>
-App non ufficiale, non collegata all'azienda di trasporto: controlla sempre gli avvisi alle fermate. · <a href="privacy.html">Privacy</a> · <span id="net" class="pill">Pronta anche offline</span></p>
+<p class="foot"><span data-t="foot1">Orari ufficiali 2026/27 (fonte: sito SGM): lunedì-giovedì, venerdì, sabato, domenica e festivi. Nei festivi vale l'orario della domenica; il 26 agosto (Sant'Oronzo) la S13 non passa.</span><br>
+<span data-t="foot2">App non ufficiale, non collegata all'azienda di trasporto: controlla sempre gli avvisi alle fermate.</span> · <a href="privacy.html">Privacy</a> · <span id="net" class="pill">Pronta anche offline</span></p>
 </div>
 
 <script>
@@ -161,17 +162,82 @@ const STOPS=[
 ['Ecotekne-Isufi',null,'Ecotekne-Ingegneria','isufi'],
 ['Ecotekne-Orto Botanico',null,'Ecotekne-Orto Botanico','orto botanico']
 ].map(([name,E,C,al])=>({name,E,C,al}));
-const DAYS=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
 const KIND_OF_DOW=['FE','LG','LG','LG','LG','VE','SA'];
 // Festivi nazionali: nei festivi vale l'orario della domenica.
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31);return [mo,(h+l-7*m+114)%31+1]}
 const FIXED={'1-1':'Capodanno','1-6':'Epifania','4-25':'Festa della Liberazione','5-1':'Festa dei Lavoratori','6-2':'Festa della Repubblica','8-15':'Ferragosto','11-1':'Ognissanti','12-8':'Immacolata','12-25':'Natale','12-26':'Santo Stefano'};
+// Giorni senza nessuna corsa della S13 (deciso da Sosa: a Sant'Oronzo non passa per tutto il giorno).
+const NO_SERVICE={'8-26':'Sant\'Oronzo'};
 function holiday(y,m,d){if(FIXED[m+'-'+d])return FIXED[m+'-'+d];const[em,ed]=easter(y),p=new Date(Date.UTC(y,em-1,ed+1));return p.getUTCMonth()+1===m&&p.getUTCDate()===d?'Pasquetta':null}
-// Un "giorno": etichetta, tipo di orario, eventuale festivo e il giorno dopo.
-function realDay(y,m,d){const dt=new Date(Date.UTC(y,m-1,d)),dow=dt.getUTCDay(),fest=holiday(y,m,d);
-  return {label:DAYS[dow],dow,fest,k:fest?'FE':KIND_OF_DOW[dow],next:()=>{const t=new Date(Date.UTC(y,m-1,d+1));return realDay(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate())}}}
-function chosenDay(v){if(v==='F')return {label:'giorno festivo',dow:null,fest:null,k:'FE',next:()=>chosenDay('1')};
-  const dow=+v;return {label:DAYS[dow],dow,fest:null,k:KIND_OF_DOW[dow],next:()=>chosenDay(String((dow+1)%7))}}
+// Testi dell'app in italiano e inglese. Ogni testo nuovo va scritto in entrambe le lingue.
+const L={
+ it:{days:['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'],festDay:'giorno festivo',
+  hol:{},
+  sub:'Filobus S13 Lecce · City Terminal (Foro Boario) ↔ Ecotekne',time:'ora di Lecce',
+  update:'È disponibile una versione aggiornata degli orari.',reload:'Aggiorna',
+  install:'Aggiungi l\'app alla schermata Home: si apre come un\'app e funziona anche senza internet.',installBtn:'Installa',installNo:'Non ora',
+  installIos:'Per installare l\'app: tocca il pulsante Condividi di Safari, poi "Aggiungi alla schermata Home".',ok:'Ok',
+  where:'Dove ti trovi?',ph:'Scrivi la fermata, es. porta napoli, foro boario, economia',lineAria:'Fermate della linea S13',
+  modeNow:'Orari calcolati sull\'ora attuale.',modeCustom:'Orari per il giorno e l\'ora scelti.',other:'Scegli un altro giorno o ora',now:'Torna ad adesso',dayAria:'Giorno',timeAria:'Ora',
+  foot1:'Orari ufficiali 2026/27 (fonte: sito SGM): lunedì-giovedì, venerdì, sabato, domenica e festivi. Nei festivi vale l\'orario della domenica; il 26 agosto (Sant\'Oronzo) la S13 non passa.',
+  foot2:'App non ufficiale, non collegata all\'azienda di trasporto: controlla sempre gli avvisi alle fermate.',
+  netOn:'Pronta anche offline',netOff:'Offline: orari salvati sul telefono',
+  switchTo:'EN',switchAria:'Switch to English',
+  pick:'Scegli la tua fermata',pickHint:'Scrivi dove ti trovi qui sopra, oppure tocca un pallino sulla linea.',noStop:'Nessuna fermata trovata. Prova con un altro nome.',
+  toE:'Verso Ecotekne',toC:'Verso City Terminal',none:'Nessuna corsa disponibile per questa fermata.',noneShort:'nessuna corsa',tomorrow:'domani',
+  wait:w=>w<=0?'adesso':w<60?`tra ${w} min`:`tra ${Math.floor(w/60)} h ${String(w%60).padStart(2,'0')}`,
+  at:(day,t)=>`${day} · ore ${t}`,
+  noService:f=>`${f}: oggi la S13 non passa per tutto il giorno.`,
+  holiday:f=>`${f}: giorno festivo, vale l'orario della domenica (una corsa ogni 48 minuti circa).`,
+  sunday:'Domenica: orario festivo, una corsa ogni 48 minuti circa.',
+  festChosen:'Giorno festivo: vale l\'orario della domenica, una corsa ogni 48 minuti circa.',
+  saturday:'Sabato: orario del sabato, meno corse che nei giorni feriali.',
+  friday:'Venerdì: dal primo pomeriggio ci sono meno corse che da lunedì a giovedì.',
+  onlyC:'qui il filobus passa solo verso City Terminal',onlyE:'qui il filobus passa solo verso Ecotekne',
+  campus:'Campus è solo una fermata di arrivo; per tornare in città usa Economia o Fiorini',
+  isufi:'verso City Terminal il filobus non ferma a Isufi: orari della vicina Ecotekne-Ingegneria',
+  few:(n,day)=>`solo ${n===1?'una corsa passa':n+' corse passano'} di qui (${day})`,fewNone:'in questo giorno nessuna corsa passa di qui',
+  notePrefix:'Nota: ',copy:'Copia gli orari',copied:'Copiato.',copyFail:'Copia non riuscita.',
+  all:day=>`Tutti gli orari di ${day} a questa fermata`},
+ en:{days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],festDay:'public holiday',
+  hol:{'Capodanno':'New Year\'s Day','Epifania':'Epiphany','Pasquetta':'Easter Monday','Festa della Liberazione':'Liberation Day','Festa dei Lavoratori':'Labour Day','Festa della Repubblica':'Republic Day','Ferragosto':'Ferragosto (Assumption Day)','Ognissanti':'All Saints\' Day','Immacolata':'Immaculate Conception','Natale':'Christmas Day','Santo Stefano':'St Stephen\'s Day','Sant\'Oronzo':'Sant\'Oronzo (Lecce\'s patron saint)'},
+  sub:'Trolleybus S13 Lecce · City Terminal (Foro Boario) ↔ Ecotekne',time:'Lecce time',
+  update:'An updated version of the timetable is available.',reload:'Update',
+  install:'Add the app to your Home screen: it opens like an app and works without internet.',installBtn:'Install',installNo:'Not now',
+  installIos:'To install the app: tap Safari\'s Share button, then "Add to Home Screen".',ok:'OK',
+  where:'Where are you?',ph:'Type your stop, e.g. porta napoli, foro boario, economia',lineAria:'S13 line stops',
+  modeNow:'Times based on the current time.',modeCustom:'Times for the chosen day and time.',other:'Choose another day or time',now:'Back to now',dayAria:'Day',timeAria:'Time',
+  foot1:'Official 2026/27 timetable (source: SGM website): Monday–Thursday, Friday, Saturday, Sunday and public holidays. On public holidays the Sunday timetable applies; on 26 August (Sant\'Oronzo) the S13 does not run.',
+  foot2:'Unofficial app, not affiliated with the transport company: always check the notices at the stops.',
+  netOn:'Works offline too',netOff:'Offline: timetable saved on your phone',
+  switchTo:'IT',switchAria:'Passa all\'italiano',
+  pick:'Choose your stop',pickHint:'Type where you are above, or tap a dot on the line.',noStop:'No stop found. Try another name.',
+  toE:'To Ecotekne',toC:'To City Terminal',none:'No buses available at this stop.',noneShort:'no buses',tomorrow:'tomorrow',
+  wait:w=>w<=0?'now':w<60?`in ${w} min`:`in ${Math.floor(w/60)} h ${String(w%60).padStart(2,'0')}`,
+  at:(day,t)=>`${day} · ${t}`,
+  noService:f=>`${f}: the S13 does not run all day today.`,
+  holiday:f=>`${f}: public holiday, the Sunday timetable applies (about one bus every 48 minutes).`,
+  sunday:'Sunday: holiday timetable, about one bus every 48 minutes.',
+  festChosen:'Public holiday: the Sunday timetable applies, about one bus every 48 minutes.',
+  saturday:'Saturday: Saturday timetable, fewer buses than on weekdays.',
+  friday:'Friday: from early afternoon there are fewer buses than Monday to Thursday.',
+  onlyC:'here the bus only runs towards City Terminal',onlyE:'here the bus only runs towards Ecotekne',
+  campus:'Campus is an arrival stop only; to go back to town use Economia or Fiorini',
+  isufi:'towards City Terminal the bus does not stop at Isufi: times are for nearby Ecotekne-Ingegneria',
+  few:(n,day)=>`only ${n===1?'one bus stops':n+' buses stop'} here (${day})`,fewNone:'no buses stop here on this day',
+  notePrefix:'Note: ',copy:'Copy times',copied:'Copied.',copyFail:'Copy failed.',
+  all:day=>`All ${day} times at this stop`}
+};
+let lang='it';
+try{const v=localStorage.getItem('s13-lingua');lang=v==='it'||v==='en'?v:((navigator.languages||[navigator.language||'it'])[0]||'it').toLowerCase().startsWith('it')?'it':'en'}catch(e){}
+const T=()=>L[lang];
+const festName=f=>T().hol[f]||f;
+const dayLabel=g=>g.dow==null?T().festDay:T().days[g.dow];
+// Un "giorno": giorno della settimana, tipo di orario, eventuale festivo e il giorno dopo.
+function realDay(y,m,d){const dt=new Date(Date.UTC(y,m-1,d)),dow=dt.getUTCDay(),off=NO_SERVICE[m+'-'+d],fest=off||holiday(y,m,d);
+  return {dow,fest,k:off?'NO':fest?'FE':KIND_OF_DOW[dow],next:()=>{const t=new Date(Date.UTC(y,m-1,d+1));return realDay(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate())}}}
+function chosenDay(v){if(v==='F')return {dow:null,fest:null,k:'FE',next:()=>chosenDay('1')};
+  const dow=+v;return {dow,fest:null,k:KIND_OF_DOW[dow],next:()=>chosenDay(String((dow+1)%7))}}
 function times(stop,dir,g){
   const row=stop[dir];if(!row)return null;
   return (TT[dir][row]||{})[g.k]||[];
@@ -183,7 +249,7 @@ function next3(stop,dir,g,now){
   for(const t of tom){if(res.length>=3)break;res.push({t,wait:t+1440-now,dom:true})}
   return res;
 }
-const fmtWait=w=>w<=0?'adesso':w<60?`tra ${w} min`:`tra ${Math.floor(w/60)} h ${String(w%60).padStart(2,'0')}`;
+const fmtWait=w=>T().wait(w);
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
 function search(q){
@@ -218,7 +284,7 @@ function pick(i,fromSearch){sel=i;try{localStorage.setItem('s13-fermata',i)}catc
 function closeSug(){$('sug').innerHTML='';$('q').setAttribute('aria-expanded','false')}
 function showSug(){const q=$('q').value;if(!norm(q)){closeSug();return}
   const r=search(q).slice(0,6);hi=0;
-  $('sug').innerHTML=r.length?r.map((i,k)=>`<li role="option" data-i="${i}" aria-selected="${k===0}">${esc(STOPS[i].name)}</li>`).join(''):'<li class="no">Nessuna fermata trovata. Prova con un altro nome.</li>';
+  $('sug').innerHTML=r.length?r.map((i,k)=>`<li role="option" data-i="${i}" aria-selected="${k===0}">${esc(STOPS[i].name)}</li>`).join(''):`<li class="no">${esc(T().noStop)}</li>`;
   $('q').setAttribute('aria-expanded','true');
   if(r.length)pick(r[0],true);
 }
@@ -229,59 +295,68 @@ $('q').addEventListener('keydown',e=>{const items=[...$('sug').querySelectorAll(
   else if(e.key==='Escape')closeSug()});
 $('sug').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();$('q').value=STOPS[+li.dataset.i].name;pick(+li.dataset.i,true);closeSug()}});
 $('q').addEventListener('blur',()=>setTimeout(closeSug,120));
-$('cday').innerHTML=[1,2,3,4,5,6,0].map(d=>`<option value="${d}">${DAYS[d]}</option>`).join('')+'<option value="F">giorno festivo</option>';
+function fillDays(){const v=$('cday').value;$('cday').innerHTML=[1,2,3,4,5,6,0].map(d=>`<option value="${d}">${T().days[d]}</option>`).join('')+`<option value="F">${T().festDay}</option>`;if(v)$('cday').value=v}
 $('other').addEventListener('click',()=>{const n=romeNow(),v=n.day.fest?'F':String(n.dow);custom={day:chosenDay(v),min:n.min};$('cday').value=v;$('ctime').value=hm(n.min);$('custom').classList.remove('hide');$('other').classList.add('hide');lastKey='';tick()});
 $('now').addEventListener('click',()=>{custom=null;$('custom').classList.add('hide');$('other').classList.remove('hide');lastKey='';tick()});
 $('cday').addEventListener('change',()=>{custom.day=chosenDay($('cday').value);lastKey='';tick()});
 $('ctime').addEventListener('input',()=>{if($('ctime').value){custom.min=toM($('ctime').value);lastKey='';tick()}});
 function board(stop,dir,g,now){
-  const r=next3(stop,dir,g,now),label=dir==='E'?'Verso Ecotekne':'Verso City Terminal';
+  const r=next3(stop,dir,g,now),label=dir==='E'?T().toE:T().toC;
   if(!r)return '';
-  const rows=r.length?r.map(x=>`<div class="dep"><b>${hm(x.t)}</b><span>${fmtWait(x.wait)}${x.dom?'<em class="tag">domani</em>':''}</span></div>`).join(''):'<div class="empty">Nessuna corsa disponibile per questa fermata.</div>';
+  const rows=r.length?r.map(x=>`<div class="dep"><b>${hm(x.t)}</b><span>${fmtWait(x.wait)}${x.dom?`<em class="tag">${T().tomorrow}</em>`:''}</span></div>`).join(''):`<div class="empty">${T().none}</div>`;
   return `<div class="board ${dir}"><h3><i></i>${label}</h3>${rows}</div>`;
 }
 function render(g,now){
-  if(sel==null){$('out').innerHTML='<div class="stop"><h2>Scegli la tua fermata</h2></div><p class="note">Scrivi dove ti trovi qui sopra, oppure tocca un pallino sulla linea.</p>';return}
+  if(sel==null){$('out').innerHTML=`<div class="stop"><h2>${T().pick}</h2></div><p class="note">${T().pickHint}</p>`;return}
   const s=STOPS[sel];
   document.querySelectorAll('#line button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===sel));
-  let note='';
-  if(g.fest)note=`${g.fest}: giorno festivo, vale l'orario della domenica (una corsa ogni 48 minuti circa).`;
-  else if(g.k==='FE')note=g.dow===0?'Domenica: orario festivo, una corsa ogni 48 minuti circa.':'Giorno festivo: vale l\'orario della domenica, una corsa ogni 48 minuti circa.';
-  else if(g.k==='SA')note='Sabato: orario del sabato, meno corse che nei giorni feriali.';
-  else if(g.k==='VE')note='Venerdì: dal primo pomeriggio ci sono meno corse che da lunedì a giovedì.';
+  const t=T(),day=dayLabel(g);let note='';
+  if(g.k==='NO')note=t.noService(festName(g.fest));
+  else if(g.fest)note=t.holiday(festName(g.fest));
+  else if(g.k==='FE')note=g.dow===0?t.sunday:t.festChosen;
+  else if(g.k==='SA')note=t.saturday;
+  else if(g.k==='VE')note=t.friday;
   const miss=[];
-  if(!s.E&&!s.name.startsWith('Ecotekne'))miss.push('qui il filobus passa solo verso City Terminal');
-  if(s.name==='Ecotekne-Campus')miss.push('Campus è solo una fermata di arrivo; per tornare in città usa Economia o Fiorini');
-  else if(!s.C&&s.name!=='City Terminal')miss.push('qui il filobus passa solo verso Ecotekne');
-  if(s.name==='Ecotekne-Isufi')miss.push('verso City Terminal il filobus non ferma a Isufi: orari della vicina Ecotekne-Ingegneria');
-  if(s.name==='Alvar Aalto'||s.name.startsWith('Ospedale')){const n=times(s,'E',g).length;miss.push(n?`solo ${n===1?'una corsa passa':n+' corse passano'} di qui (${g.label})`:'in questo giorno nessuna corsa passa di qui')}
-  $('out').innerHTML=`<div class="stop"><h2>${esc(s.name)}</h2><div class="sub">${esc(g.label)} · ore ${hm(now)}</div></div>`+
+  if(!s.E&&!s.name.startsWith('Ecotekne'))miss.push(t.onlyC);
+  if(s.name==='Ecotekne-Campus')miss.push(t.campus);
+  else if(!s.C&&s.name!=='City Terminal')miss.push(t.onlyE);
+  if(s.name==='Ecotekne-Isufi')miss.push(t.isufi);
+  if(s.name==='Alvar Aalto'||s.name.startsWith('Ospedale')){const n=times(s,'E',g).length;miss.push(n?t.few(n,day):t.fewNone)}
+  $('out').innerHTML=`<div class="stop"><h2>${esc(s.name)}</h2><div class="sub">${esc(t.at(day,hm(now)))}</div></div>`+
     (note?`<p class="note">${note}</p>`:'')+
     `<div class="boards">${board(s,'E',g,now)}${board(s,'C',g,now)}</div>`+
-    (miss.length?`<p class="sub">Nota: ${miss.join('; ')}.</p>`:'')+
-    `<div class="mode" style="margin-top:14px"><button class="btn" id="copy" type="button">Copia gli orari</button><span id="copied" role="status"></span></div>`+
-    `<details id="all"><summary>Tutti gli orari di ${esc(g.label)} a questa fermata</summary><div class="all">${['E','C'].map(d=>{const t=times(s,d,g);if(!t)return '';return `<h4>${d==='E'?'Verso Ecotekne':'Verso City Terminal'}</h4><div class="times">${t.length?t.map(x=>`<span class="${x<now?'past':''}">${hm(x)}</span>`).join(''):'<span>nessuna corsa</span>'}</div>`}).join('')}</div></details>`;
+    (miss.length?`<p class="sub">${t.notePrefix}${miss.join('; ')}.</p>`:'')+
+    `<div class="mode" style="margin-top:14px"><button class="btn" id="copy" type="button">${t.copy}</button><span id="copied" role="status"></span></div>`+
+    `<details id="all"><summary>${esc(t.all(day))}</summary><div class="all">${['E','C'].map(d=>{const t=times(s,d,g);if(!t)return '';return `<h4>${d==='E'?t.toE:t.toC}</h4><div class="times">${t.length?t.map(x=>`<span class="${x<now?'past':''}">${hm(x)}</span>`).join(''):`<span>${t.noneShort}</span>`}</div>`}).join('')}</div></details>`;
   $('copy').addEventListener('click',()=>{
-    const line=d=>{const r=next3(s,d,g,now);if(!r)return '';return `→ ${d==='E'?'Ecotekne':'City Terminal'}: `+r.map(x=>`${hm(x.t)} (${fmtWait(x.wait)})${x.dom?' (domani)':''}`).join(' · ')};
-    const txt=[`${s.name} · ore ${hm(now)}`,line('E'),line('C')].filter(Boolean).join('\n');
-    navigator.clipboard.writeText(txt).then(()=>$('copied').textContent='Copiato.',()=>$('copied').textContent='Copia non riuscita.');
+    const line=d=>{const r=next3(s,d,g,now);if(!r)return '';return `→ ${d==='E'?'Ecotekne':'City Terminal'}: `+r.map(x=>`${hm(x.t)} (${fmtWait(x.wait)})${x.dom?` (${t.tomorrow})`:''}`).join(' · ')};
+    const txt=[`${s.name} · ${t.at(day,hm(now))}`,line('E'),line('C')].filter(Boolean).join('\n');
+    navigator.clipboard.writeText(txt).then(()=>$('copied').textContent=t.copied,()=>$('copied').textContent=t.copyFail);
   });
 }
 function tick(){
   const n=romeNow();
   $('clk').textContent=hm(n.min)+':'+String(n.sec).padStart(2,'0');
-  $('day').textContent=DAYS[n.dow]+(n.day.fest?' ('+n.day.fest+')':'')+' · ora di Lecce';
+  $('day').textContent=T().days[n.dow]+(n.day.fest?' ('+festName(n.day.fest)+')':'')+' · '+T().time;
   const g=custom?custom.day:n.day,now=custom?custom.min:n.min;
-  $('modeTxt').textContent=custom?'Orari per il giorno e l\'ora scelti.':'Orari calcolati sull\'ora attuale.';
-  const key=sel+'|'+g.label+'|'+g.k+'|'+now;
+  $('modeTxt').textContent=custom?T().modeCustom:T().modeNow;
+  const key=lang+'|'+sel+'|'+g.dow+'|'+g.k+'|'+g.fest+'|'+now;
   if(key!==lastKey){const open=$('all')&&$('all').open;lastKey=key;render(g,now);if(open)$('all').open=true}
 }
-tick();setInterval(tick,1000);
+// Applica la lingua ai testi fissi della pagina (attributi data-t, data-tp, data-ta).
+function applyLang(){const t=T();document.documentElement.lang=lang;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);
+  document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t[e.dataset.tp]);
+  document.querySelectorAll('[data-ta]').forEach(e=>e.setAttribute('aria-label',t[e.dataset.ta]));
+  const b=$('lang');b.textContent=t.switchTo;b.lang=t.switchTo.toLowerCase();b.setAttribute('aria-label',t.switchAria);
+  fillDays();net();lastKey='';tick()}
+$('lang').addEventListener('click',()=>{lang=lang==='it'?'en':'it';try{localStorage.setItem('s13-lingua',lang)}catch(e){}applyLang()});
+applyLang();setInterval(tick,1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastKey='';tick()}});
 if(sel!=null)setTimeout(()=>{const b=document.querySelector(`#line button[data-i="${sel}"]`);b&&b.scrollIntoView({block:'nearest',inline:'center'})},50);
 
 /* --- PWA: stato rete, installazione, aggiornamenti --- */
-const net=()=>{const on=navigator.onLine;$('net').textContent=on?'Pronta anche offline':'Offline: orari salvati sul telefono';$('net').classList.toggle('off',!on)};
+function net(){const on=navigator.onLine;$('net').textContent=on?T().netOn:T().netOff;$('net').classList.toggle('off',!on)}
 addEventListener('online',net);addEventListener('offline',net);net();
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let dismissed=false;try{dismissed=localStorage.getItem('s13-install-no')==='1'}catch(e){}
@@ -291,7 +366,7 @@ $('installBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.
 $('installNo').addEventListener('click',()=>{$('install').classList.add('hide');try{localStorage.setItem('s13-install-no','1')}catch(e){}});
 addEventListener('appinstalled',()=>$('install').classList.add('hide'));
 const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-if(ios&&!standalone&&!dismissed){$('installTxt').textContent='Per installare l\'app: tocca il pulsante Condividi di Safari, poi "Aggiungi alla schermata Home".';$('installBtn').classList.add('hide');$('installNo').textContent='Ok';$('install').classList.remove('hide')}
+if(ios&&!standalone&&!dismissed){$('installTxt').dataset.t='installIos';$('installBtn').classList.add('hide');$('installNo').dataset.t='ok';applyLang();$('install').classList.remove('hide')}
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   let wantReload=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(wantReload){wantReload=false;location.reload()}});

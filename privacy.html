@@ -16,11 +16,16 @@ h2{font-size:19px;margin:26px 0 4px}
 p,li{margin:6px 0}
 .sub{color:light-dark(#5b6270,#9aa3b2);font-size:14px}
 a{color:#e6261f;font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#lang{font:inherit;font-size:14px;font-weight:800;letter-spacing:.04em;padding:6px 10px;min-height:36px;border-radius:10px;border:2px solid light-dark(#dde1e7,#2a303b);background:transparent;color:inherit;cursor:pointer}
+html[lang=en] .it,html:not([lang=en]) .en{display:none}
 </style>
 </head>
 <body>
 <main>
-<p><a href="./">← Torna agli orari</a></p>
+<p class="top"><a href="./"><span class="it">← Torna agli orari</span><span class="en">← Back to the timetable</span></a><button id="lang" type="button" hidden></button></p>
+
+<div class="it" lang="it">
 <h1>Privacy di S13 LINE</h1>
 <p class="sub">Ultimo aggiornamento: 11 dicembre 2026</p>
 
@@ -28,7 +33,7 @@ a{color:#e6261f;font-weight:600}
 
 <h2>Cosa resta sul tuo telefono</h2>
 <ul>
-<li>L'ultima fermata che hai scelto e la scelta "Non ora" sul messaggio di installazione, salvate nella memoria del browser (localStorage) solo per ritrovarle alla prossima apertura.</li>
+<li>L'ultima fermata che hai scelto, la lingua scelta con il pulsante IT/EN e la scelta "Non ora" sul messaggio di installazione, salvate nella memoria del browser (localStorage) solo per ritrovarle alla prossima apertura.</li>
 <li>Una copia dell'app (pagina, caratteri, icone e orari), salvata dal browser per farla funzionare senza internet.</li>
 </ul>
 <p>Questi dati non lasciano mai il dispositivo e non vengono inviati a nessuno. Puoi cancellarli in qualsiasi momento eliminando i dati del sito dalle impostazioni del browser o disinstallando l'app.</p>
@@ -37,10 +42,46 @@ a{color:#e6261f;font-weight:600}
 <p>Il sito è ospitato da un servizio di hosting statico. Come per qualsiasi sito, il fornitore dell'hosting può registrare nei propri log tecnici l'indirizzo IP e il tipo di browser di chi visita, per motivi di sicurezza e funzionamento. Questi log non sono accessibili né usati da chi gestisce l'app.</p>
 
 <h2>Orari</h2>
-<p>App non ufficiale, non collegata all'azienda di trasporto. Gli orari feriali sono stati rilevati a mano il 10/12/2026, quelli della domenica sono stime: possono essere incompleti o cambiare senza preavviso. Controlla sempre gli avvisi ufficiali alle fermate.</p>
+<p>App non ufficiale, non collegata all'azienda di trasporto. Gli orari sono quelli ufficiali 2026/27 pubblicati sul sito SGM: possono cambiare senza preavviso. Controlla sempre gli avvisi ufficiali alle fermate.</p>
 
 <h2>Contatti</h2>
-<p>Per domande su questa informativa scrivi a: <span id="contact">[da completare]</span>.</p>
+<p>Per domande su questa informativa o per segnalare un orario sbagliato scrivi a: <a id="contact" href="mailto:s13lecceline@gmail.com">s13lecceline@gmail.com</a>.</p>
+</div>
+
+<div class="en" lang="en">
+<h1>S13 LINE privacy</h1>
+<p class="sub">Last updated: 11 December 2026</p>
+
+<p>In short: S13 LINE does not collect personal data. There are no accounts, ads, usage statistics, tracking cookies or third-party services.</p>
+
+<h2>What stays on your phone</h2>
+<ul>
+<li>The last stop you chose, the language chosen with the IT/EN button and the "Not now" choice on the install message, saved in the browser's storage (localStorage) only so they are there next time you open the app.</li>
+<li>A copy of the app (page, fonts, icons and timetable), saved by the browser so it works without internet.</li>
+</ul>
+<p>This data never leaves your device and is not sent to anyone. You can delete it at any time by clearing the site's data in your browser settings or by uninstalling the app.</p>
+
+<h2>Hosting</h2>
+<p>The site is served by a static hosting service. As with any website, the hosting provider may record the IP address and browser type of visitors in its technical logs, for security and operational reasons. These logs are not accessed or used by whoever runs the app.</p>
+
+<h2>Timetable</h2>
+<p>Unofficial app, not affiliated with the transport company. The times are the official 2026/27 timetable published on the SGM website and may change without notice. Always check the official notices at the stops.</p>
+
+<h2>Contact</h2>
+<p>For questions about this notice or to report a wrong time, write to: <a href="mailto:s13lecceline@gmail.com">s13lecceline@gmail.com</a>.</p>
+</div>
 </main>
+<script>
+{
+// Stessa lingua dell'app: scelta salvata, altrimenti quella del telefono.
+let lang='it';
+try{const v=localStorage.getItem('s13-lingua');lang=v==='it'||v==='en'?v:((navigator.languages||[navigator.language||'it'])[0]||'it').toLowerCase().startsWith('it')?'it':'en'}catch(e){}
+const b=document.getElementById('lang');
+const apply=()=>{document.documentElement.lang=lang;b.textContent=lang==='it'?'EN':'IT';b.lang=lang==='it'?'en':'it';b.setAttribute('aria-label',lang==='it'?'Switch to English':'Passa all\'italiano')};
+b.hidden=false;
+b.addEventListener('click',()=>{lang=lang==='it'?'en':'it';try{localStorage.setItem('s13-lingua',lang)}catch(e){}apply()});
+apply();
+}
+</script>
 </body>
 </html>
