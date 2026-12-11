@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orari S13 Lecce</title>
+<meta name="description" content="Prossimi passaggi del filobus S13 di Lecce (City Terminal ↔ Ecotekne). Funziona anche offline. App non ufficiale.">
+<meta name="theme-color" content="#e6261f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orari S13">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Figtree;font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/figtree-latin.woff2) format('woff2')}
+/* VOICE: a stop's departure board, quick and clear, read at a glance on a phone.
+   IDEA: the S13 line diagram: tap the stop where you stand, the board answers.
+   COLOUR and TYPE: white / night #0e1116; line red #e6261f, Ecotekne blue #0a5cff, City Terminal amber #ffb400; Figtree 800 + Figtree. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#10131a,#eef1f6);--mute:light-dark(#5b6270,#9aa3b2);--soft:light-dark(#f2f4f7,#181c24);--rule:light-dark(#dde1e7,#2a303b);--red:#e6261f;--blue:light-dark(#0a5cff,#4d8bff);--amber:#ffb400}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:max(clamp(18px,3vw,36px),env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.brand{display:flex;align-items:center;gap:14px}
+.badge{background:var(--red);color:#fff;font-weight:800;font-size:28px;line-height:1;padding:10px 14px;border-radius:10px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.clock{text-align:right}
+.clock b{font-size:clamp(32px,6vw,44px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.clock div{color:var(--mute);font-size:14px}
+.find{margin-top:22px;position:relative}
+.find label{font-weight:800;font-size:20px;display:block;margin-bottom:6px}
+.find input{width:100%;font:inherit;font-size:18px;padding:13px 16px;border:2px solid var(--rule);border-radius:12px;background:var(--bg);color:var(--ink)}
+.find input:focus{outline:none;border-color:var(--red)}
+#sug{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);border:2px solid var(--rule);border-radius:12px;box-shadow:0 10px 30px #0003}
+#sug:empty{display:none}
+#sug li{padding:11px 12px;border-radius:8px;cursor:pointer}
+#sug li[aria-selected=true],#sug li:hover{background:var(--soft)}
+#sug .no{color:var(--mute);cursor:default}
+.line{margin:18px 0 6px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px}
+.line ol{display:flex;list-style:none;margin:0;padding:118px 24px 0 8px;position:relative;width:max-content}
+.line ol::before{content:"";position:absolute;left:30px;right:46px;bottom:17px;height:10px;border-radius:5px;background:var(--red)}
+.line li{width:50px;flex:none;position:relative;scroll-snap-align:center}
+.line button{all:unset;cursor:pointer;display:block;width:44px;height:44px;position:relative;border-radius:50%}
+.line button::after{content:"";position:absolute;left:11px;top:11px;width:22px;height:22px;border-radius:50%;background:var(--bg);border:5px solid var(--red);box-sizing:border-box;transition:transform .15s}
+.line button:focus-visible{outline:3px solid var(--blue)}
+.line button[aria-pressed=true]::after{background:var(--red);border-color:var(--ink);transform:scale(1.35)}
+.line span{position:absolute;left:22px;bottom:44px;transform-origin:0 100%;transform:rotate(-50deg);white-space:nowrap;font-size:13px;font-weight:600;pointer-events:none}
+.line button[aria-pressed=true]+span{font-weight:800;color:var(--red)}
+.mode{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:var(--mute);font-size:14px}
+.mode select,.mode input{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+.btn{font:inherit;font-size:15px;font-weight:600;padding:9px 14px;min-height:44px;border-radius:10px;border:2px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--ink)}.btn:focus-visible{outline:3px solid var(--blue)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.stop{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin-top:26px;border-top:3px solid var(--ink);padding-top:14px}
+.stop h2{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:800}
+.note{background:var(--soft);border-left:5px solid var(--amber);padding:10px 14px;margin:14px 0 0;border-radius:6px}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:16px}
+.board{background:var(--soft);border-radius:16px;padding:16px 18px 10px}
+.board h3{margin:0 0 6px;font-size:20px;font-weight:800;display:flex;align-items:center;gap:10px}
+.board h3 i{width:16px;height:16px;border-radius:50%;flex:none}
+.E i{background:var(--blue)}.C i{background:var(--amber)}
+.dep{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 16px;padding:10px 0;border-top:1px solid var(--rule)}
+.dep:first-of-type{border-top:0}
+.dep b{font-size:clamp(34px,7vw,44px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.05;white-space:nowrap}
+.dep:first-of-type b{color:var(--red)}
+.dep span{font-size:18px;font-weight:600;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--mute);border:1px solid var(--rule);border-radius:99px;padding:1px 8px;margin-left:6px;font-style:normal}
+.empty{color:var(--mute);padding:10px 0}
+details{margin-top:22px;border-top:1px solid var(--rule);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.all h4{margin:14px 0 6px}
+.times{display:flex;flex-wrap:wrap;gap:4px 12px;font-variant-numeric:tabular-nums}
+.times .past{color:var(--mute);opacity:.55}
+.foot{color:var(--mute);font-size:13px;margin-top:26px}
+.foot a{color:inherit}
+.hide{display:none!important}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--soft);border-radius:12px;padding:10px 14px;margin-top:16px;font-size:15px}
+.bar p{margin:0;flex:1 1 220px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:#2ea043}
+.pill.off::before{background:var(--amber)}
+@media(max-width:600px){.clock{text-align:left}.line span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.line button::after{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="badge" aria-hidden="true">S13</div><div><h1>Filobus S13 Lecce</h1><div class="sub">City Terminal (Foro Boario) ↔ Ecotekne</div></div></div>
+  <div class="clock"><b id="clk">--:--</b><div id="day">ora di Lecce</div></div>
+</header>
+
+<div id="update" class="bar hide" role="status"><p>È disponibile una versione aggiornata degli orari.</p><button class="btn primary" id="reload" type="button">Aggiorna</button></div>
+<div id="install" class="bar hide"><p id="installTxt">Aggiungi l'app alla schermata Home: si apre come un'app e funziona anche senza internet.</p><button class="btn primary" id="installBtn" type="button">Installa</button><button class="btn" id="installNo" type="button">Non ora</button></div>
+
+<div class="find">
+  <label for="q">Dove ti trovi?</label>
+  <input id="q" type="search" autocomplete="off" placeholder="Scrivi la fermata, es. porta napoli, foro boario, economia" role="combobox" aria-controls="sug" aria-expanded="false">
+  <ul id="sug" role="listbox"></ul>
+</div>
+
+<nav class="line" aria-label="Fermate della linea S13"><ol id="line"></ol></nav>
+
+<div class="mode">
+  <span id="modeTxt">Orari calcolati sull'ora attuale.</span>
+  <button class="btn" id="other" type="button">Scegli un altro giorno o ora</button>
+  <span id="custom" class="hide">
+    <select id="cday" aria-label="Giorno"></select>
+    <input id="ctime" type="time" aria-label="Ora">
+    <button class="btn" id="now" type="button">Torna ad adesso</button>
+  </span>
+</div>
+
+<section id="out"></section>
+
+<p class="foot">Orari feriali rilevati il 10/12/2026. Sabato: orario feriale. Domenica: orari stimati. Festivi non considerati.<br>
+App non ufficiale, non collegata all'azienda di trasporto: controlla sempre gli avvisi alle fermate. · <a href="privacy.html">Privacy</a> · <span id="net" class="pill">Pronta anche offline</span></p>
+</div>
+
+<script>
+{
+const RAW=`=== DIREZIONE VERSO ECOTEKNE (da City Terminal) ===
+City Terminal: 06:00 06:24 06:48 07:12 07:24 07:36 07:45 07:54 08:03 08:09 08:12 08:21 08:30 08:39 08:48 08:57 09:06 09:15 09:24 09:33 09:42 09:54 10:06 10:18 10:30 10:42 10:54 11:03 11:12 11:21 11:30 11:39 11:48 11:57 12:06 12:15 12:24 12:31 12:42 12:51 13:00 13:09 13:18 13:30 13:48 13:58 14:12 14:24 14:30 14:46 15:00 15:12 15:24 15:36 15:48 16:00 16:12 16:24 16:36 16:47 16:54 16:58 17:09 17:12 17:20 17:30 17:31 17:42 17:48 17:53 18:04 18:15 18:24 18:26 18:37 18:42 18:49 19:01 19:13 19:25 19:37 19:49 20:01 20:13 20:25 20:37 21:01 21:25
+Calasso: 06:02 06:26 06:50 07:14 07:26 07:38 07:47 07:56 08:05 08:11 08:14 08:23 08:32 08:41 08:50 08:59 09:08 09:17 09:26 09:35 09:44 09:56 10:08 10:20 10:32 10:44 10:56 11:05 11:14 11:23 11:32 11:41 11:50 11:59 12:08 12:17 12:26 12:33 12:44 12:53 13:02 13:11 13:20 13:32 13:50 14:00 14:14 14:26 14:32 14:48 15:02 15:14 15:26 15:38 15:50 16:02 16:14 16:26 16:38 16:49 16:56 17:00 17:11 17:14 17:22 17:32 17:33 17:44 17:50 17:55 18:06 18:17 18:26 18:28 18:39 18:44 18:51 19:03 19:15 19:27 19:39 19:51 20:03 20:15 20:27 20:39 21:03 21:27
+Porta Napoli: 06:02 06:27 06:50 07:15 07:27 07:39 07:48 07:57 08:05 08:11 08:15 08:24 08:33 08:41 08:51 09:00 09:09 09:17 09:26 09:35 09:44 09:56 10:08 10:21 10:33 10:45 10:56 11:06 11:15 11:23 11:32 11:41 11:51 12:00 12:09 12:18 12:26 12:34 12:45 12:54 13:03 13:11 13:20 13:32 13:50 14:00 14:15 14:26 14:32 14:48 15:03 15:14 15:26 15:38 15:51 16:02 16:15 16:26 16:39 16:50 16:57 17:01 17:12 17:15 17:23 17:33 17:34 17:45 17:51 17:56 18:07 18:18 18:27 18:29 18:40 18:44 18:51 19:03 19:15 19:27 19:39 19:51 20:03 20:15 20:27 20:39 21:03 21:27
+Università: 06:03 06:28 06:51 07:16 07:28 07:40 07:49 07:58 08:06 08:12 08:16 08:25 08:34 08:42 08:52 09:01 09:10 09:18 09:27 09:36 09:45 09:57 10:09 10:22 10:34 10:46 10:57 11:07 11:16 11:24 11:33 11:42 11:52 12:01 12:10 12:19 12:27 12:35 12:46 12:55 13:04 13:12 13:21 13:33 13:51 14:01 14:16 14:27 14:33 14:49 15:04 15:15 15:27 15:39 15:52 16:03 16:16 16:27 16:40 16:51 16:58 17:02 17:13 17:16 17:24 17:34 17:35 17:46 17:52 17:57 18:08 18:19 18:28 18:30 18:41 18:45 18:52 19:04 19:16 19:28 19:40 19:52 20:04 20:16 20:28 20:40 21:04 21:28
+Porta Rudiae: 06:05 06:30 06:53 07:18 07:30 07:42 07:51 08:00 08:08 08:14 08:18 08:27 08:36 08:44 08:54 09:03 09:12 09:20 09:29 09:38 09:47 09:59 10:11 10:24 10:36 10:48 10:59 11:09 11:18 11:26 11:35 11:44 11:54 12:03 12:12 12:21 12:29 12:37 12:48 12:57 13:06 13:14 13:23 13:35 13:53 14:03 14:18 14:29 14:35 14:51 15:06 15:17 15:29 15:41 15:54 16:05 16:18 16:29 16:42 16:53 17:00 17:04 17:15 17:18 17:26 17:36 17:37 17:48 17:54 17:59 18:10 18:21 18:30 18:32 18:43 18:47 18:54 19:06 19:18 19:30 19:42 19:54 20:06 20:18 20:30 20:42 21:06 21:30
+De Jacobis: 06:07 06:32 06:55 07:20 07:32 07:44 07:53 08:02 08:10 08:16 08:20 08:29 08:38 08:46 08:56 09:05 09:14 09:22 09:31 09:40 09:49 10:01 10:13 10:26 10:38 10:50 11:01 11:11 11:20 11:28 11:37 11:46 11:56 12:05 12:14 12:23 12:31 12:39 12:50 12:59 13:08 13:16 13:25 13:37 13:55 14:05 14:20 14:31 14:37 14:53 15:08 15:19 15:31 15:43 15:56 16:07 16:20 16:31 16:44 16:55 17:02 17:06 17:17 17:20 17:28 17:38 17:39 17:50 17:56 18:01 18:12 18:23 18:32 18:34 18:45 18:49 18:56 19:08 19:20 19:32 19:44 19:56 20:08 20:20 20:32 20:44 21:08 21:32
+P.le Rudiae: 06:08 06:33 06:56 07:21 07:33 07:45 07:54 08:03 08:11 08:17 08:21 08:30 08:39 08:47 08:57 09:06 09:15 09:23 09:32 09:41 09:50 10:02 10:14 10:27 10:39 10:51 11:02 11:12 11:21 11:29 11:38 11:47 11:57 12:06 12:15 12:24 12:32 12:40 12:51 13:00 13:09 13:17 13:26 13:38 13:56 14:06 14:21 14:32 14:38 14:54 15:09 15:20 15:32 15:44 15:57 16:08 16:21 16:32 16:45 16:56 17:03 17:07 17:18 17:21 17:29 17:39 17:40 17:51 17:57 18:02 18:13 18:24 18:33 18:35 18:46 18:50 18:57 19:09 19:21 19:33 19:45 19:57 20:09 20:21 20:33 20:45 21:09 21:33
+Massaia: 06:09 06:34 06:57 07:22 07:34 07:46 07:55 08:04 08:12 08:18 08:22 08:31 08:40 08:48 08:58 09:07 09:16 09:24 09:33 09:42 09:51 10:03 10:15 10:28 10:40 10:52 11:03 11:13 11:22 11:30 11:39 11:48 11:58 12:07 12:16 12:25 12:33 12:41 12:52 13:01 13:10 13:18 13:27 13:39 13:57 14:07 14:22 14:33 14:39 14:55 15:10 15:21 15:33 15:45 15:58 16:09 16:22 16:33 16:46 16:57 17:04 17:08 17:19 17:22 17:30 17:40 17:41 17:52 17:58 18:03 18:14 18:25 18:34 18:36 18:47 18:51 18:58 19:10 19:22 19:34 19:46 19:58 20:10 20:22 20:34 20:46 21:10 21:34
+Monteroni: 06:10 06:36 06:58 07:24 07:36 07:48 07:57 08:06 08:13 08:19 08:24 08:33 08:42 08:49 09:00 09:09 09:18 09:25 09:34 09:43 09:52 10:04 10:16 10:30 10:42 10:54 11:04 11:15 11:24 11:31 11:40 11:49 12:00 12:09 12:18 12:27 12:34 12:43 12:54 13:03 13:12 13:19 13:28 13:40 13:58 14:08 14:24 14:34 14:40 14:56 15:12 15:22 15:34 15:46 16:00 16:10 16:24 16:34 16:48 16:59 17:06 17:10 17:21 17:24 17:32 17:42 17:43 17:54 18:00 18:05 18:16 18:27 18:36 18:38 18:49 18:52 18:59 19:11 19:23 19:35 19:47 19:59 20:11 20:23 20:35 20:47 21:11 21:35
+Casermette: 06:11 06:37 06:59 07:25 07:37 07:49 07:58 08:07 08:14 08:20 08:25 08:34 08:43 08:50 09:01 09:10 09:19 09:26 09:35 09:44 09:53 10:05 10:17 10:31 10:43 10:55 11:05 11:16 11:25 11:32 11:41 11:50 12:01 12:10 12:19 12:28 12:35 12:44 12:55 13:04 13:13 13:20 13:29 13:41 13:59 14:09 14:25 14:35 14:41 14:57 15:13 15:23 15:35 15:47 16:01 16:11 16:25 16:35 16:49 17:00 17:07 17:11 17:22 17:25 17:33 17:43 17:44 17:55 18:01 18:06 18:17 18:28 18:37 18:39 18:50 18:53 19:00 19:12 19:24 19:36 19:48 20:00 20:12 20:24 20:36 20:48 21:12 21:36
+Torre Mozza: 06:12 06:39 07:00 07:27 07:39 07:51 08:00 08:09 08:15 08:21 08:27 08:36 08:45 08:51 09:03 09:12 09:21 09:27 09:36 09:45 09:54 10:06 10:18 10:33 10:45 10:57 11:06 11:18 11:27 11:33 11:42 11:51 12:03 12:12 12:21 12:30 12:36 12:46 12:57 13:06 13:15 13:21 13:30 13:42 14:00 14:10 14:27 14:36 14:42 14:58 15:15 15:24 15:36 15:48 16:03 16:12 16:27 16:36 16:51 17:02 17:09 17:13 17:24 17:27 17:35 17:45 17:46 17:57 18:03 18:08 18:19 18:30 18:39 18:41 18:52 18:54 19:01 19:13 19:25 19:37 19:49 20:01 20:13 20:25 20:37 20:49 21:13 21:37
+Alvar Aalto: 07:31 08:30 12:06 14:03 16:30 18:22 20:04
+Ospedale Città di Lecce: 07:33 08:32 12:08 14:05 16:32 18:24 20:06
+Ecotekne-Campus: 06:17 06:44 07:05 07:38 07:44 07:56 08:05 08:14 08:20 08:26 08:37 08:41 08:50 08:56 09:08 09:17 09:26 09:32 09:41 09:50 09:59 10:11 10:23 10:38 10:50 11:02 11:11 11:23 11:32 11:38 11:47 11:56 12:13 12:17 12:26 12:35 12:41 12:51 13:02 13:11 13:20 13:26 13:35 13:47 14:09 14:15 14:32 14:41 14:47 15:03 15:20 15:29 15:41 15:53 16:08 16:17 16:37 16:41 16:56 17:07 17:14 17:18 17:29 17:32 17:40 17:50 17:51 18:02 18:08 18:13 18:29 18:35 18:44 18:46 18:57 18:59 19:06 19:18 19:30 19:42 19:54 20:10 20:18 20:30 20:42 20:54 21:18 21:42
+Ecotekne-Economia: 06:18 06:45 07:06 07:39 07:45 07:57 08:06 08:15 08:21 08:27 08:38 08:42 08:51 08:57 09:09 09:18 09:27 09:33 09:42 09:51 10:00 10:12 10:24 10:39 10:51 11:03 11:12 11:24 11:33 11:39 11:48 11:57 12:14 12:18 12:27 12:36 12:42 12:52 13:03 13:12 13:21 13:27 13:36 13:48 14:10 14:16 14:33 14:42 14:48 15:04 15:21 15:30 15:42 15:54 16:09 16:18 16:38 16:42 16:57 17:08 17:15 17:19 17:30 17:33 17:41 17:51 17:52 18:03 18:09 18:14 18:30 18:36 18:45 18:47 18:58 19:00 19:07 19:19 19:31 19:43 19:55 20:11 20:19 20:31 20:43 20:55 21:19 21:43
+
+=== DIREZIONE VERSO CITY TERMINAL (da Ecotekne) ===
+Ecotekne-Fiorini: 06:24 06:51 07:12 07:52 08:02 08:11 08:20 08:26 08:47 08:56 09:03 09:14 09:24 09:33 09:38 09:50 09:55 10:05 10:18 10:30 10:46 10:57 11:09 11:18 11:29 11:38 11:45 11:54 12:03 12:23 12:32 12:40 12:48 12:58 13:09 13:19 13:26 13:33 13:42 13:51 14:22 14:38 14:48 14:54 15:10 15:26 15:36 15:48 16:01 16:14 16:25 16:49 17:02 17:13 17:20 17:25 17:35 17:38 17:46 17:56 17:57 18:08 18:14 18:19 18:41 18:52 19:03 19:13 19:25 19:37 19:49 20:01 20:25 20:37 20:49 21:01 21:25 21:46
+Ecotekne-Ingegneria: 06:25 06:52 07:13 07:53 08:03 08:12 08:21 08:27 08:48 08:57 09:04 09:15 09:25 09:34 09:39 09:51 09:56 10:06 10:19 10:31 10:47 10:58 11:10 11:19 11:30 11:39 11:46 11:55 12:04 12:24 12:33 12:41 12:49 12:59 13:10 13:20 13:27 13:34 13:43 13:52 14:23 14:39 14:49 14:55 15:11 15:27 15:37 15:49 16:02 16:15 16:26 16:50 17:03 17:14 17:21 17:26 17:36 17:39 17:47 17:57 17:58 18:09 18:15 18:20 18:42 18:53 19:04 19:14 19:26 19:38 19:50 20:02 20:26 20:38 20:50 21:02 21:26 21:47
+Ecotekne-Economia: 06:26 06:53 07:14 07:54 08:04 08:13 08:22 08:28 08:49 08:58 09:05 09:16 09:26 09:35 09:40 09:52 09:57 10:07 10:20 10:32 10:48 10:59 11:11 11:20 11:31 11:40 11:47 11:56 12:05 12:25 12:34 12:42 12:50 13:00 13:11 13:21 13:28 13:35 13:44 13:53 14:24 14:40 14:50 14:56 15:12 15:28 15:38 15:50 16:03 16:16 16:27 16:51 17:04 17:15 17:22 17:27 17:37 17:40 17:48 17:58 17:59 18:10 18:16 18:21 18:43 18:54 19:05 19:15 19:27 19:39 19:51 20:03 20:27 20:39 20:51 21:03 21:27 21:48
+Ecotekne-Orto Botanico: 06:27 06:54 07:15 07:55 08:05 08:14 08:23 08:29 08:50 08:59 09:06 09:17 09:27 09:36 09:41 09:53 09:58 10:08 10:21 10:33 10:49 11:00 11:12 11:21 11:32 11:41 11:48 11:57 12:06 12:26 12:35 12:43 12:51 13:01 13:12 13:22 13:29 13:36 13:45 13:54 14:25 14:41 14:51 14:57 15:13 15:29 15:39 15:51 16:04 16:17 16:28 16:52 17:05 17:16 17:23 17:28 17:38 17:41 17:49 17:59 18:00 18:11 18:17 18:22 18:44 18:55 19:06 19:16 19:28 19:40 19:52 20:04 20:28 20:40 20:52 21:04 21:28 21:49
+Casermette: 06:32 07:00 07:20 08:01 08:11 08:20 08:29 08:35 08:56 09:05 09:12 09:23 09:33 09:42 09:47 09:58 10:03 10:13 10:26 10:38 10:55 11:06 11:18 11:27 11:38 11:47 11:54 12:03 12:12 12:32 12:41 12:49 12:57 13:07 13:18 13:28 13:35 13:42 13:51 14:00 14:30 14:46 14:56 15:02 15:18 15:34 15:44 15:56 16:09 16:22 16:33 16:57 17:11 17:22 17:29 17:34 17:44 17:47 17:55 18:05 18:06 18:17 18:23 18:28 18:50 19:01 19:12 19:21 19:33 19:45 19:57 20:09 20:33 20:45 20:57 21:09 21:33 21:54
+Monteroni: 06:33 07:01 07:21 08:02 08:12 08:21 08:30 08:36 08:57 09:06 09:13 09:24 09:34 09:43 09:48 09:59 10:04 10:14 10:27 10:39 10:56 11:07 11:19 11:28 11:39 11:48 11:55 12:04 12:13 12:33 12:42 12:50 12:58 13:08 13:19 13:29 13:36 13:43 13:52 14:01 14:31 14:47 14:57 15:03 15:19 15:35 15:45 15:57 16:10 16:23 16:34 16:58 17:12 17:23 17:30 17:35 17:45 17:48 17:56 18:06 18:07 18:18 18:24 18:29 18:51 19:02 19:13 19:22 19:34 19:46 19:58 20:10 20:34 20:46 20:58 21:10 21:34 21:55
+Massaglia: 06:35 07:03 07:23 08:04 08:14 08:23 08:32 08:38 08:59 09:08 09:15 09:26 09:36 09:45 09:50 10:01 10:06 10:16 10:29 10:41 10:58 11:09 11:21 11:30 11:41 11:50 11:57 12:06 12:15 12:35 12:44 12:52 13:00 13:10 13:21 13:31 13:38 13:45 13:54 14:03 14:33 14:49 14:59 15:05 15:21 15:37 15:47 15:59 16:12 16:25 16:36 17:00 17:14 17:25 17:32 17:37 17:47 17:50 17:58 18:08 18:09 18:20 18:26 18:31 18:53 19:04 19:15 19:24 19:36 19:48 20:00 20:12 20:36 20:48 21:00 21:12 21:36 21:57
+P.le Rudiae: 06:36 07:04 07:24 08:05 08:15 08:24 08:33 08:39 09:00 09:09 09:16 09:27 09:37 09:46 09:51 10:02 10:07 10:17 10:30 10:42 10:59 11:10 11:22 11:31 11:42 11:51 11:58 12:07 12:16 12:36 12:45 12:53 13:01 13:11 13:22 13:32 13:39 13:46 13:55 14:04 14:34 14:50 15:00 15:06 15:22 15:38 15:48 16:00 16:13 16:26 16:37 17:01 17:15 17:26 17:33 17:38 17:48 17:51 17:59 18:09 18:10 18:21 18:27 18:32 18:54 19:05 19:16 19:25 19:37 19:49 20:01 20:13 20:37 20:49 21:01 21:13 21:37 21:58
+Diaz: 06:37 07:06 07:25 08:07 08:17 08:26 08:35 08:41 09:02 09:11 09:18 09:29 09:39 09:48 09:53 10:03 10:08 10:18 10:31 10:43 11:01 11:12 11:24 11:33 11:44 11:53 12:00 12:09 12:18 12:38 12:47 12:55 13:03 13:13 13:24 13:34 13:41 13:48 13:57 14:06 14:35 14:51 15:01 15:07 15:23 15:39 15:49 16:01 16:14 16:27 16:38 17:02 17:17 17:28 17:35 17:40 17:50 17:53 18:01 18:11 18:12 18:23 18:29 18:34 18:56 19:07 19:18 19:26 19:38 19:50 20:02 20:14 20:38 20:50 21:02 21:14 21:38 21:59
+Porta Rudiae: 06:38 07:07 07:26 08:08 08:18 08:27 08:36 08:42 09:03 09:12 09:19 09:30 09:40 09:49 09:54 10:04 10:09 10:19 10:32 10:44 11:02 11:13 11:25 11:34 11:45 11:54 12:01 12:10 12:19 12:39 12:48 12:56 13:04 13:14 13:25 13:35 13:42 13:49 13:58 14:07 14:36 14:52 15:02 15:08 15:24 15:40 15:50 16:02 16:15 16:28 16:39 17:03 17:18 17:29 17:36 17:41 17:51 17:54 18:02 18:12 18:13 18:24 18:30 18:35 18:57 19:08 19:19 19:27 19:39 19:51 20:03 20:15 20:39 20:51 21:03 21:15 21:39 22:00
+Università: 06:40 07:10 07:28 08:11 08:21 08:30 08:39 08:45 09:06 09:15 09:22 09:33 09:43 09:52 09:57 10:06 10:11 10:21 10:34 10:46 11:05 11:16 11:28 11:37 11:48 11:57 12:04 12:13 12:22 12:42 12:51 12:59 13:07 13:17 13:28 13:38 13:45 13:52 14:01 14:10 14:38 14:54 15:04 15:10 15:26 15:42 15:52 16:04 16:17 16:30 16:41 17:05 17:21 17:32 17:39 17:44 17:54 17:57 18:05 18:15 18:16 18:27 18:33 18:38 19:00 19:11 19:22 19:29 19:41 19:53 20:05 20:17 20:41 20:53 21:05 21:17 21:41 22:02
+Porta Napoli: 06:41 07:12 07:29 08:13 08:23 08:32 08:41 08:47 09:08 09:17 09:24 09:35 09:45 09:54 09:59 10:07 10:12 10:22 10:35 10:47 11:07 11:18 11:30 11:39 11:50 11:59 12:06 12:15 12:24 12:44 12:53 13:01 13:09 13:19 13:30 13:40 13:47 13:54 14:03 14:12 14:39 14:55 15:05 15:11 15:27 15:43 15:53 16:05 16:18 16:31 16:42 17:06 17:23 17:34 17:41 17:46 17:56 17:59 18:07 18:17 18:18 18:29 18:35 18:40 19:02 19:13 19:24 19:30 19:42 19:54 20:06 20:18 20:42 20:54 21:06 21:18 21:42 22:03
+Calasso: 06:41 07:12 07:29 08:13 08:23 08:32 08:41 08:47 09:08 09:17 09:24 09:35 09:45 09:54 09:59 10:07 10:12 10:22 10:35 10:47 11:07 11:18 11:30 11:39 11:50 11:59 12:06 12:15 12:24 12:44 12:53 13:01 13:09 13:19 13:30 13:40 13:47 13:54 14:03 14:12 14:39 14:55 15:05 15:11 15:27 15:43 15:53 16:05 16:18 16:31 16:42 17:06 17:23 17:34 17:41 17:46 17:56 17:59 18:07 18:17 18:18 18:29 18:35 18:40 19:02 19:13 19:24 19:30 19:42 19:54 20:06 20:18 20:42 20:54 21:06 21:18 21:42 22:03
+City Terminal: 06:42 07:13 07:30 08:14 08:24 08:33 08:42 08:48 09:09 09:18 09:25 09:36 09:46 09:55 10:00 10:08 10:13 10:23 10:36 10:48 11:08 11:19 11:31 11:40 11:51 12:00 12:07 12:16 12:25 12:45 12:54 13:02 13:10 13:20 13:31 13:41 13:48 13:55 14:04 14:13 14:40 14:56 15:06 15:12 15:28 15:44 15:54 16:06 16:19 16:32 16:43 17:07 17:24 17:35 17:42 17:47 17:57 18:00 18:08 18:18 18:19 18:30 18:36 18:41 19:03 19:14 19:25 19:31 19:43 19:55 20:07 20:19 20:43 20:55 21:07 21:19 21:43 22:04
+
+Alvar Aalto e Ospedale: solo 7 corse al giorno (le altre non ci passano).
+Ecotekne-Isufi verso City Terminal non è nei dati: usa gli orari di Ecotekne-Ingegneria.`;
+const toM=s=>{const[h,m]=s.split(':');return +h*60+ +m};
+const hm=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const FER={E:{},C:{}};let sec=null;
+for(const l of RAW.split('\n')){if(l.includes('VERSO ECOTEKNE'))sec='E';else if(l.includes('VERSO CITY'))sec='C';else{const i=l.indexOf(':');if(i>0&&sec)FER[sec][l.slice(0,i).trim()]=l.slice(i+1).trim().split(/\s+/).map(toM)}}
+const SUN={E:{start:toM('08:00'),end:toM('21:36')},C:{start:toM('08:25'),end:toM('21:13')}};
+// [nome mostrato, riga verso Ecotekne, riga verso City Terminal, minuti domenica E, minuti domenica C, alias]
+const STOPS=[
+['City Terminal','City Terminal',null,0,null,'foro boario terminal capolinea'],
+['Calasso','Calasso','Calasso',2,21,''],
+['Porta Napoli','Porta Napoli','Porta Napoli',3,21,'arco di trionfo'],
+['Università','Università','Università',4,19,'uni universita'],
+['Porta Rudiae','Porta Rudiae','Porta Rudiae',6,16,''],
+['Diaz',null,'Diaz',null,15,'viale diaz'],
+['De Jacobis','De Jacobis',null,8,null,'jacobis'],
+['P.le Rudiae','P.le Rudiae','P.le Rudiae',9,13,'piazzale rudiae'],
+['Massaglia','Massaia','Massaglia',10,12,'massaia'],
+['Monteroni','Monteroni','Monteroni',12,10,'via monteroni'],
+['Casermette','Casermette','Casermette',13,9,''],
+['Torre Mozza','Torre Mozza',null,15,null,''],
+['Alvar Aalto','Alvar Aalto',null,null,null,'aalto'],
+['Ospedale Città di Lecce','Ospedale Città di Lecce',null,null,null,'ospedale clinica'],
+['Ecotekne-Campus','Ecotekne-Campus',null,20,null,'campus'],
+['Ecotekne-Economia',null,'Ecotekne-Economia',null,2,'economia'],
+['Ecotekne-Fiorini',null,'Ecotekne-Fiorini',null,0,'fiorini'],
+['Ecotekne-Ingegneria',null,'Ecotekne-Ingegneria',null,1,'ingegneria'],
+['Ecotekne-Isufi',null,'Ecotekne-Ingegneria',null,1,'isufi'],
+['Ecotekne-Orto Botanico',null,'Ecotekne-Orto Botanico',null,3,'orto botanico']
+].map(([name,E,C,sE,sC,al])=>({name,E,C,sE,sC,al}));
+const DAYS=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+function times(stop,dir,dow){
+  const row=stop[dir];if(!row)return null;
+  if(dow!==0)return FER[dir][row]||[];
+  const off=dir==='E'?stop.sE:stop.sC;if(off==null)return [];
+  const out=[];for(let t=SUN[dir].start;t<=SUN[dir].end;t+=48)out.push(t+off);return out;
+}
+function next3(stop,dir,dow,now){
+  const today=times(stop,dir,dow);if(!today)return null;
+  const res=today.filter(t=>t>=now).slice(0,3).map(t=>({t,wait:t-now,dom:false,est:dow===0}));
+  const tdow=(dow+1)%7,tom=times(stop,dir,tdow);
+  for(const t of tom){if(res.length>=3)break;res.push({t,wait:t+1440-now,dom:true,est:tdow===0})}
+  return res;
+}
+const fmtWait=w=>w<=0?'adesso':w<60?`tra ${w} min`:`tra ${Math.floor(w/60)} h ${String(w%60).padStart(2,'0')}`;
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+function search(q){
+  q=norm(q);if(!q)return [];
+  const out=[];
+  STOPS.forEach((s,i)=>{let best=99;
+    for(const c of [norm(s.name),...(s.al?[norm(s.al)]:[])]){
+      if(c.startsWith(q))best=Math.min(best,0);
+      else if(c.includes(q))best=Math.min(best,0.5);
+      else{best=Math.min(best,lev(q,c));
+        for(let L=Math.max(1,q.length-1);L<=q.length+1;L++)for(let k=0;k+L<=c.length;k++)best=Math.min(best,lev(q,c.slice(k,k+L))+0.25)}
+    }
+    if(best<=Math.max(1,Math.floor(q.length/4))+0.25)out.push({i,best});
+  });
+  return out.sort((a,b)=>a.best-b.best||a.i-b.i).map(o=>o.i);
+}
+const $=id=>document.getElementById(id);
+let sel=null,custom=null,lastKey='',hi=0;
+try{const v=localStorage.getItem('s13-fermata');if(v!=null&&STOPS[+v])sel=+v}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function romeNow(){
+  const p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Rome',weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()))p[x.type]=x.value;
+  return {dow:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday),min:(+p.hour%24)*60+ +p.minute,sec:+p.second};
+}
+$('line').innerHTML=STOPS.map((s,i)=>`<li><button type="button" data-i="${i}" aria-pressed="false" aria-label="${esc(s.name)}"></button><span>${esc(s.name.replace('Ospedale Città di Lecce','Ospedale'))}</span></li>`).join('');
+$('line').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
+function pick(i,fromSearch){sel=i;try{localStorage.setItem('s13-fermata',i)}catch(e){}
+  if(!fromSearch)$('q').value='';closeSug();lastKey='';tick();
+  const b=document.querySelector(`#line button[data-i="${i}"]`);b&&b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
+}
+function closeSug(){$('sug').innerHTML='';$('q').setAttribute('aria-expanded','false')}
+function showSug(){const q=$('q').value;if(!norm(q)){closeSug();return}
+  const r=search(q).slice(0,6);hi=0;
+  $('sug').innerHTML=r.length?r.map((i,k)=>`<li role="option" data-i="${i}" aria-selected="${k===0}">${esc(STOPS[i].name)}</li>`).join(''):'<li class="no">Nessuna fermata trovata. Prova con un altro nome.</li>';
+  $('q').setAttribute('aria-expanded','true');
+  if(r.length)pick(r[0],true);
+}
+$('q').addEventListener('input',showSug);
+$('q').addEventListener('keydown',e=>{const items=[...$('sug').querySelectorAll('li[data-i]')];
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!items.length)return;e.preventDefault();hi=(hi+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items.forEach((li,k)=>li.setAttribute('aria-selected',k===hi));pick(+items[hi].dataset.i,true)}
+  else if(e.key==='Enter'){e.preventDefault();if(items[hi]){$('q').value=STOPS[+items[hi].dataset.i].name;pick(+items[hi].dataset.i,true)}closeSug();$('q').blur()}
+  else if(e.key==='Escape')closeSug()});
+$('sug').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();$('q').value=STOPS[+li.dataset.i].name;pick(+li.dataset.i,true);closeSug()}});
+$('q').addEventListener('blur',()=>setTimeout(closeSug,120));
+$('cday').innerHTML=[1,2,3,4,5,6,0].map(d=>`<option value="${d}">${DAYS[d]}</option>`).join('');
+$('other').addEventListener('click',()=>{const n=romeNow();custom={dow:n.dow,min:n.min};$('cday').value=n.dow;$('ctime').value=hm(n.min);$('custom').classList.remove('hide');$('other').classList.add('hide');lastKey='';tick()});
+$('now').addEventListener('click',()=>{custom=null;$('custom').classList.add('hide');$('other').classList.remove('hide');lastKey='';tick()});
+$('cday').addEventListener('change',()=>{custom.dow=+$('cday').value;lastKey='';tick()});
+$('ctime').addEventListener('input',()=>{if($('ctime').value){custom.min=toM($('ctime').value);lastKey='';tick()}});
+function board(stop,dir,dow,now){
+  const r=next3(stop,dir,dow,now),label=dir==='E'?'Verso Ecotekne':'Verso City Terminal';
+  if(!r)return '';
+  const rows=r.length?r.map(x=>`<div class="dep"><b>${hm(x.t)}</b><span>${fmtWait(x.wait)}${x.dom?'<em class="tag">domani</em>':''}${x.est?'<em class="tag">stima</em>':''}</span></div>`).join(''):'<div class="empty">Nessuna corsa disponibile per questa fermata.</div>';
+  return `<div class="board ${dir}"><h3><i></i>${label}</h3>${rows}</div>`;
+}
+function render(dow,now){
+  if(sel==null){$('out').innerHTML='<div class="stop"><h2>Scegli la tua fermata</h2></div><p class="note">Scrivi dove ti trovi qui sopra, oppure tocca un pallino sulla linea.</p>';return}
+  const s=STOPS[sel];
+  document.querySelectorAll('#line button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===sel));
+  let note='';
+  if(dow===6)note='Sabato: orario feriale, possibili corse serali in più.';
+  if(dow===0)note='Domenica: orari stimati, una corsa circa ogni 48 minuti.';
+  if(dow===0&&s.sE==null&&s.sC==null)note='Domenica: per questa fermata non ci sono stime; di solito non è servita.';
+  const miss=[];
+  if(!s.E&&!s.name.startsWith('Ecotekne'))miss.push('qui il filobus passa solo verso City Terminal');
+  if(s.name==='Ecotekne-Campus')miss.push('Campus è rilevato solo sulla corsa in arrivo; per tornare in città usa Economia o Fiorini');
+  else if(!s.C&&s.name!=='City Terminal')miss.push('qui il filobus passa solo verso Ecotekne');
+  if(s.name==='Ecotekne-Isufi')miss.push('orari di Isufi presi da Ecotekne-Ingegneria');
+  if(s.name==='Alvar Aalto'||s.name.startsWith('Ospedale'))miss.push('solo 7 corse al giorno passano di qui');
+  $('out').innerHTML=`<div class="stop"><h2>${esc(s.name)}</h2><div class="sub">${DAYS[dow]} · ore ${hm(now)}</div></div>`+
+    (note?`<p class="note">${note}</p>`:'')+
+    `<div class="boards">${board(s,'E',dow,now)}${board(s,'C',dow,now)}</div>`+
+    (miss.length?`<p class="sub">Nota: ${miss.join('; ')}.</p>`:'')+
+    `<div class="mode" style="margin-top:14px"><button class="btn" id="copy" type="button">Copia gli orari</button><span id="copied" role="status"></span></div>`+
+    `<details id="all"><summary>Tutti gli orari di ${DAYS[dow]} a questa fermata</summary><div class="all">${['E','C'].map(d=>{const t=times(s,d,dow);if(!t)return '';return `<h4>${d==='E'?'Verso Ecotekne':'Verso City Terminal'}${dow===0?' (stima)':''}</h4><div class="times">${t.length?t.map(x=>`<span class="${x<now?'past':''}">${hm(x)}</span>`).join(''):'<span>nessuna corsa</span>'}</div>`}).join('')}</div></details>`;
+  $('copy').addEventListener('click',()=>{
+    const line=d=>{const r=next3(s,d,dow,now);if(!r)return '';return `→ ${d==='E'?'Ecotekne':'City Terminal'}: `+r.map(x=>`${hm(x.t)} (${fmtWait(x.wait)})${x.dom?' (domani)':''}${x.est?' stima':''}`).join(' · ')};
+    const txt=[`${s.name} · ore ${hm(now)}`,line('E'),line('C')].filter(Boolean).join('\n');
+    navigator.clipboard.writeText(txt).then(()=>$('copied').textContent='Copiato.',()=>$('copied').textContent='Copia non riuscita.');
+  });
+}
+function tick(){
+  const n=romeNow();
+  $('clk').textContent=hm(n.min)+':'+String(n.sec).padStart(2,'0');
+  $('day').textContent=DAYS[n.dow]+' · ora di Lecce';
+  const dow=custom?custom.dow:n.dow,now=custom?custom.min:n.min;
+  $('modeTxt').textContent=custom?'Orari per il giorno e l\'ora scelti.':'Orari calcolati sull\'ora attuale.';
+  const key=sel+'|'+dow+'|'+now;
+  if(key!==lastKey){const open=$('all')&&$('all').open;lastKey=key;render(dow,now);if(open)$('all').open=true}
+}
+tick();setInterval(tick,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastKey='';tick()}});
+if(sel!=null)setTimeout(()=>{const b=document.querySelector(`#line button[data-i="${sel}"]`);b&&b.scrollIntoView({block:'nearest',inline:'center'})},50);
+
+/* --- PWA: stato rete, installazione, aggiornamenti --- */
+const net=()=>{const on=navigator.onLine;$('net').textContent=on?'Pronta anche offline':'Offline: orari salvati sul telefono';$('net').classList.toggle('off',!on)};
+addEventListener('online',net);addEventListener('offline',net);net();
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let dismissed=false;try{dismissed=localStorage.getItem('s13-install-no')==='1'}catch(e){}
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed)$('install').classList.remove('hide')});
+$('installBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('install').classList.add('hide')});
+$('installNo').addEventListener('click',()=>{$('install').classList.add('hide');try{localStorage.setItem('s13-install-no','1')}catch(e){}});
+addEventListener('appinstalled',()=>$('install').classList.add('hide'));
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(ios&&!standalone&&!dismissed){$('installTxt').textContent='Per installare l\'app: tocca il pulsante Condividi di Safari, poi "Aggiungi alla schermata Home".';$('installBtn').classList.add('hide');$('installNo').textContent='Ok';$('install').classList.remove('hide')}
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  let wantReload=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(wantReload){wantReload=false;location.reload()}});
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    const offer=w=>{$('update').classList.remove('hide');$('reload').onclick=()=>{wantReload=true;w.postMessage('skipWaiting')}};
+    if(reg.waiting&&navigator.serviceWorker.controller)offer(reg.waiting);
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer(w)})});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+  }).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>

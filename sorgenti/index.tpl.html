@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orari S13 Lecce</title>
+<meta name="description" content="Prossimi passaggi del filobus S13 di Lecce (City Terminal ↔ Ecotekne). Funziona anche offline. App non ufficiale.">
+<meta name="theme-color" content="#e6261f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orari S13">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Figtree;font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/figtree-latin.woff2) format('woff2')}
+/* VOICE: a stop's departure board, quick and clear, read at a glance on a phone.
+   IDEA: the S13 line diagram: tap the stop where you stand, the board answers.
+   COLOUR and TYPE: white / night #0e1116; line red #e6261f, Ecotekne blue #0a5cff, City Terminal amber #ffb400; Figtree 800 + Figtree. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#10131a,#eef1f6);--mute:light-dark(#5b6270,#9aa3b2);--soft:light-dark(#f2f4f7,#181c24);--rule:light-dark(#dde1e7,#2a303b);--red:#e6261f;--blue:light-dark(#0a5cff,#4d8bff);--amber:#ffb400}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:max(clamp(18px,3vw,36px),env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.brand{display:flex;align-items:center;gap:14px}
+.badge{background:var(--red);color:#fff;font-weight:800;font-size:28px;line-height:1;padding:10px 14px;border-radius:10px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.clock{text-align:right}
+.clock b{font-size:clamp(32px,6vw,44px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.clock div{color:var(--mute);font-size:14px}
+.find{margin-top:22px;position:relative}
+.find label{font-weight:800;font-size:20px;display:block;margin-bottom:6px}
+.find input{width:100%;font:inherit;font-size:18px;padding:13px 16px;border:2px solid var(--rule);border-radius:12px;background:var(--bg);color:var(--ink)}
+.find input:focus{outline:none;border-color:var(--red)}
+#sug{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);border:2px solid var(--rule);border-radius:12px;box-shadow:0 10px 30px #0003}
+#sug:empty{display:none}
+#sug li{padding:11px 12px;border-radius:8px;cursor:pointer}
+#sug li[aria-selected=true],#sug li:hover{background:var(--soft)}
+#sug .no{color:var(--mute);cursor:default}
+.line{margin:18px 0 6px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px}
+.line ol{display:flex;list-style:none;margin:0;padding:118px 24px 0 8px;position:relative;width:max-content}
+.line ol::before{content:"";position:absolute;left:30px;right:46px;bottom:17px;height:10px;border-radius:5px;background:var(--red)}
+.line li{width:50px;flex:none;position:relative;scroll-snap-align:center}
+.line button{all:unset;cursor:pointer;display:block;width:44px;height:44px;position:relative;border-radius:50%}
+.line button::after{content:"";position:absolute;left:11px;top:11px;width:22px;height:22px;border-radius:50%;background:var(--bg);border:5px solid var(--red);box-sizing:border-box;transition:transform .15s}
+.line button:focus-visible{outline:3px solid var(--blue)}
+.line button[aria-pressed=true]::after{background:var(--red);border-color:var(--ink);transform:scale(1.35)}
+.line span{position:absolute;left:22px;bottom:44px;transform-origin:0 100%;transform:rotate(-50deg);white-space:nowrap;font-size:13px;font-weight:600;pointer-events:none}
+.line button[aria-pressed=true]+span{font-weight:800;color:var(--red)}
+.mode{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:var(--mute);font-size:14px}
+.mode select,.mode input{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+.btn{font:inherit;font-size:15px;font-weight:600;padding:9px 14px;min-height:44px;border-radius:10px;border:2px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--ink)}.btn:focus-visible{outline:3px solid var(--blue)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.stop{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin-top:26px;border-top:3px solid var(--ink);padding-top:14px}
+.stop h2{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:800}
+.note{background:var(--soft);border-left:5px solid var(--amber);padding:10px 14px;margin:14px 0 0;border-radius:6px}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:16px}
+.board{background:var(--soft);border-radius:16px;padding:16px 18px 10px}
+.board h3{margin:0 0 6px;font-size:20px;font-weight:800;display:flex;align-items:center;gap:10px}
+.board h3 i{width:16px;height:16px;border-radius:50%;flex:none}
+.E i{background:var(--blue)}.C i{background:var(--amber)}
+.dep{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 16px;padding:10px 0;border-top:1px solid var(--rule)}
+.dep:first-of-type{border-top:0}
+.dep b{font-size:clamp(34px,7vw,44px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.05;white-space:nowrap}
+.dep:first-of-type b{color:var(--red)}
+.dep span{font-size:18px;font-weight:600;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--mute);border:1px solid var(--rule);border-radius:99px;padding:1px 8px;margin-left:6px;font-style:normal}
+.empty{color:var(--mute);padding:10px 0}
+details{margin-top:22px;border-top:1px solid var(--rule);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.all h4{margin:14px 0 6px}
+.times{display:flex;flex-wrap:wrap;gap:4px 12px;font-variant-numeric:tabular-nums}
+.times .past{color:var(--mute);opacity:.55}
+.foot{color:var(--mute);font-size:13px;margin-top:26px}
+.foot a{color:inherit}
+.hide{display:none!important}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--soft);border-radius:12px;padding:10px 14px;margin-top:16px;font-size:15px}
+.bar p{margin:0;flex:1 1 220px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:#2ea043}
+.pill.off::before{background:var(--amber)}
+@media(max-width:600px){.clock{text-align:left}.line span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.line button::after{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="badge" aria-hidden="true">S13</div><div><h1>Filobus S13 Lecce</h1><div class="sub">City Terminal (Foro Boario) ↔ Ecotekne</div></div></div>
+  <div class="clock"><b id="clk">--:--</b><div id="day">ora di Lecce</div></div>
+</header>
+
+<div id="update" class="bar hide" role="status"><p>È disponibile una versione aggiornata degli orari.</p><button class="btn primary" id="reload" type="button">Aggiorna</button></div>
+<div id="install" class="bar hide"><p id="installTxt">Aggiungi l'app alla schermata Home: si apre come un'app e funziona anche senza internet.</p><button class="btn primary" id="installBtn" type="button">Installa</button><button class="btn" id="installNo" type="button">Non ora</button></div>
+
+<div class="find">
+  <label for="q">Dove ti trovi?</label>
+  <input id="q" type="search" autocomplete="off" placeholder="Scrivi la fermata, es. porta napoli, foro boario, economia" role="combobox" aria-controls="sug" aria-expanded="false">
+  <ul id="sug" role="listbox"></ul>
+</div>
+
+<nav class="line" aria-label="Fermate della linea S13"><ol id="line"></ol></nav>
+
+<div class="mode">
+  <span id="modeTxt">Orari calcolati sull'ora attuale.</span>
+  <button class="btn" id="other" type="button">Scegli un altro giorno o ora</button>
+  <span id="custom" class="hide">
+    <select id="cday" aria-label="Giorno"></select>
+    <input id="ctime" type="time" aria-label="Ora">
+    <button class="btn" id="now" type="button">Torna ad adesso</button>
+  </span>
+</div>
+
+<section id="out"></section>
+
+<p class="foot">Orari feriali rilevati il 10/12/2026. Sabato: orario feriale. Domenica: orari stimati. Festivi non considerati.<br>
+App non ufficiale, non collegata all'azienda di trasporto: controlla sempre gli avvisi alle fermate. · <a href="privacy.html">Privacy</a> · <span id="net" class="pill">Pronta anche offline</span></p>
+</div>
+
+<script>
+{
+const RAW=`__RAW__`;
+const toM=s=>{const[h,m]=s.split(':');return +h*60+ +m};
+const hm=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const FER={E:{},C:{}};let sec=null;
+for(const l of RAW.split('\n')){if(l.includes('VERSO ECOTEKNE'))sec='E';else if(l.includes('VERSO CITY'))sec='C';else{const i=l.indexOf(':');if(i>0&&sec)FER[sec][l.slice(0,i).trim()]=l.slice(i+1).trim().split(/\s+/).map(toM)}}
+const SUN={E:{start:toM('08:00'),end:toM('21:36')},C:{start:toM('08:25'),end:toM('21:13')}};
+// [nome mostrato, riga verso Ecotekne, riga verso City Terminal, minuti domenica E, minuti domenica C, alias]
+const STOPS=[
+['City Terminal','City Terminal',null,0,null,'foro boario terminal capolinea'],
+['Calasso','Calasso','Calasso',2,21,''],
+['Porta Napoli','Porta Napoli','Porta Napoli',3,21,'arco di trionfo'],
+['Università','Università','Università',4,19,'uni universita'],
+['Porta Rudiae','Porta Rudiae','Porta Rudiae',6,16,''],
+['Diaz',null,'Diaz',null,15,'viale diaz'],
+['De Jacobis','De Jacobis',null,8,null,'jacobis'],
+['P.le Rudiae','P.le Rudiae','P.le Rudiae',9,13,'piazzale rudiae'],
+['Massaglia','Massaia','Massaglia',10,12,'massaia'],
+['Monteroni','Monteroni','Monteroni',12,10,'via monteroni'],
+['Casermette','Casermette','Casermette',13,9,''],
+['Torre Mozza','Torre Mozza',null,15,null,''],
+['Alvar Aalto','Alvar Aalto',null,null,null,'aalto'],
+['Ospedale Città di Lecce','Ospedale Città di Lecce',null,null,null,'ospedale clinica'],
+['Ecotekne-Campus','Ecotekne-Campus',null,20,null,'campus'],
+['Ecotekne-Economia',null,'Ecotekne-Economia',null,2,'economia'],
+['Ecotekne-Fiorini',null,'Ecotekne-Fiorini',null,0,'fiorini'],
+['Ecotekne-Ingegneria',null,'Ecotekne-Ingegneria',null,1,'ingegneria'],
+['Ecotekne-Isufi',null,'Ecotekne-Ingegneria',null,1,'isufi'],
+['Ecotekne-Orto Botanico',null,'Ecotekne-Orto Botanico',null,3,'orto botanico']
+].map(([name,E,C,sE,sC,al])=>({name,E,C,sE,sC,al}));
+const DAYS=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+function times(stop,dir,dow){
+  const row=stop[dir];if(!row)return null;
+  if(dow!==0)return FER[dir][row]||[];
+  const off=dir==='E'?stop.sE:stop.sC;if(off==null)return [];
+  const out=[];for(let t=SUN[dir].start;t<=SUN[dir].end;t+=48)out.push(t+off);return out;
+}
+function next3(stop,dir,dow,now){
+  const today=times(stop,dir,dow);if(!today)return null;
+  const res=today.filter(t=>t>=now).slice(0,3).map(t=>({t,wait:t-now,dom:false,est:dow===0}));
+  const tdow=(dow+1)%7,tom=times(stop,dir,tdow);
+  for(const t of tom){if(res.length>=3)break;res.push({t,wait:t+1440-now,dom:true,est:tdow===0})}
+  return res;
+}
+const fmtWait=w=>w<=0?'adesso':w<60?`tra ${w} min`:`tra ${Math.floor(w/60)} h ${String(w%60).padStart(2,'0')}`;
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+function search(q){
+  q=norm(q);if(!q)return [];
+  const out=[];
+  STOPS.forEach((s,i)=>{let best=99;
+    for(const c of [norm(s.name),...(s.al?[norm(s.al)]:[])]){
+      if(c.startsWith(q))best=Math.min(best,0);
+      else if(c.includes(q))best=Math.min(best,0.5);
+      else{best=Math.min(best,lev(q,c));
+        for(let L=Math.max(1,q.length-1);L<=q.length+1;L++)for(let k=0;k+L<=c.length;k++)best=Math.min(best,lev(q,c.slice(k,k+L))+0.25)}
+    }
+    if(best<=Math.max(1,Math.floor(q.length/4))+0.25)out.push({i,best});
+  });
+  return out.sort((a,b)=>a.best-b.best||a.i-b.i).map(o=>o.i);
+}
+const $=id=>document.getElementById(id);
+let sel=null,custom=null,lastKey='',hi=0;
+try{const v=localStorage.getItem('s13-fermata');if(v!=null&&STOPS[+v])sel=+v}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function romeNow(){
+  const p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Rome',weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()))p[x.type]=x.value;
+  return {dow:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday),min:(+p.hour%24)*60+ +p.minute,sec:+p.second};
+}
+$('line').innerHTML=STOPS.map((s,i)=>`<li><button type="button" data-i="${i}" aria-pressed="false" aria-label="${esc(s.name)}"></button><span>${esc(s.name.replace('Ospedale Città di Lecce','Ospedale'))}</span></li>`).join('');
+$('line').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
+function pick(i,fromSearch){sel=i;try{localStorage.setItem('s13-fermata',i)}catch(e){}
+  if(!fromSearch)$('q').value='';closeSug();lastKey='';tick();
+  const b=document.querySelector(`#line button[data-i="${i}"]`);b&&b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
+}
+function closeSug(){$('sug').innerHTML='';$('q').setAttribute('aria-expanded','false')}
+function showSug(){const q=$('q').value;if(!norm(q)){closeSug();return}
+  const r=search(q).slice(0,6);hi=0;
+  $('sug').innerHTML=r.length?r.map((i,k)=>`<li role="option" data-i="${i}" aria-selected="${k===0}">${esc(STOPS[i].name)}</li>`).join(''):'<li class="no">Nessuna fermata trovata. Prova con un altro nome.</li>';
+  $('q').setAttribute('aria-expanded','true');
+  if(r.length)pick(r[0],true);
+}
+$('q').addEventListener('input',showSug);
+$('q').addEventListener('keydown',e=>{const items=[...$('sug').querySelectorAll('li[data-i]')];
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!items.length)return;e.preventDefault();hi=(hi+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items.forEach((li,k)=>li.setAttribute('aria-selected',k===hi));pick(+items[hi].dataset.i,true)}
+  else if(e.key==='Enter'){e.preventDefault();if(items[hi]){$('q').value=STOPS[+items[hi].dataset.i].name;pick(+items[hi].dataset.i,true)}closeSug();$('q').blur()}
+  else if(e.key==='Escape')closeSug()});
+$('sug').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();$('q').value=STOPS[+li.dataset.i].name;pick(+li.dataset.i,true);closeSug()}});
+$('q').addEventListener('blur',()=>setTimeout(closeSug,120));
+$('cday').innerHTML=[1,2,3,4,5,6,0].map(d=>`<option value="${d}">${DAYS[d]}</option>`).join('');
+$('other').addEventListener('click',()=>{const n=romeNow();custom={dow:n.dow,min:n.min};$('cday').value=n.dow;$('ctime').value=hm(n.min);$('custom').classList.remove('hide');$('other').classList.add('hide');lastKey='';tick()});
+$('now').addEventListener('click',()=>{custom=null;$('custom').classList.add('hide');$('other').classList.remove('hide');lastKey='';tick()});
+$('cday').addEventListener('change',()=>{custom.dow=+$('cday').value;lastKey='';tick()});
+$('ctime').addEventListener('input',()=>{if($('ctime').value){custom.min=toM($('ctime').value);lastKey='';tick()}});
+function board(stop,dir,dow,now){
+  const r=next3(stop,dir,dow,now),label=dir==='E'?'Verso Ecotekne':'Verso City Terminal';
+  if(!r)return '';
+  const rows=r.length?r.map(x=>`<div class="dep"><b>${hm(x.t)}</b><span>${fmtWait(x.wait)}${x.dom?'<em class="tag">domani</em>':''}${x.est?'<em class="tag">stima</em>':''}</span></div>`).join(''):'<div class="empty">Nessuna corsa disponibile per questa fermata.</div>';
+  return `<div class="board ${dir}"><h3><i></i>${label}</h3>${rows}</div>`;
+}
+function render(dow,now){
+  if(sel==null){$('out').innerHTML='<div class="stop"><h2>Scegli la tua fermata</h2></div><p class="note">Scrivi dove ti trovi qui sopra, oppure tocca un pallino sulla linea.</p>';return}
+  const s=STOPS[sel];
+  document.querySelectorAll('#line button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===sel));
+  let note='';
+  if(dow===6)note='Sabato: orario feriale, possibili corse serali in più.';
+  if(dow===0)note='Domenica: orari stimati, una corsa circa ogni 48 minuti.';
+  if(dow===0&&s.sE==null&&s.sC==null)note='Domenica: per questa fermata non ci sono stime; di solito non è servita.';
+  const miss=[];
+  if(!s.E&&!s.name.startsWith('Ecotekne'))miss.push('qui il filobus passa solo verso City Terminal');
+  if(s.name==='Ecotekne-Campus')miss.push('Campus è rilevato solo sulla corsa in arrivo; per tornare in città usa Economia o Fiorini');
+  else if(!s.C&&s.name!=='City Terminal')miss.push('qui il filobus passa solo verso Ecotekne');
+  if(s.name==='Ecotekne-Isufi')miss.push('orari di Isufi presi da Ecotekne-Ingegneria');
+  if(s.name==='Alvar Aalto'||s.name.startsWith('Ospedale'))miss.push('solo 7 corse al giorno passano di qui');
+  $('out').innerHTML=`<div class="stop"><h2>${esc(s.name)}</h2><div class="sub">${DAYS[dow]} · ore ${hm(now)}</div></div>`+
+    (note?`<p class="note">${note}</p>`:'')+
+    `<div class="boards">${board(s,'E',dow,now)}${board(s,'C',dow,now)}</div>`+
+    (miss.length?`<p class="sub">Nota: ${miss.join('; ')}.</p>`:'')+
+    `<div class="mode" style="margin-top:14px"><button class="btn" id="copy" type="button">Copia gli orari</button><span id="copied" role="status"></span></div>`+
+    `<details id="all"><summary>Tutti gli orari di ${DAYS[dow]} a questa fermata</summary><div class="all">${['E','C'].map(d=>{const t=times(s,d,dow);if(!t)return '';return `<h4>${d==='E'?'Verso Ecotekne':'Verso City Terminal'}${dow===0?' (stima)':''}</h4><div class="times">${t.length?t.map(x=>`<span class="${x<now?'past':''}">${hm(x)}</span>`).join(''):'<span>nessuna corsa</span>'}</div>`}).join('')}</div></details>`;
+  $('copy').addEventListener('click',()=>{
+    const line=d=>{const r=next3(s,d,dow,now);if(!r)return '';return `→ ${d==='E'?'Ecotekne':'City Terminal'}: `+r.map(x=>`${hm(x.t)} (${fmtWait(x.wait)})${x.dom?' (domani)':''}${x.est?' stima':''}`).join(' · ')};
+    const txt=[`${s.name} · ore ${hm(now)}`,line('E'),line('C')].filter(Boolean).join('\n');
+    navigator.clipboard.writeText(txt).then(()=>$('copied').textContent='Copiato.',()=>$('copied').textContent='Copia non riuscita.');
+  });
+}
+function tick(){
+  const n=romeNow();
+  $('clk').textContent=hm(n.min)+':'+String(n.sec).padStart(2,'0');
+  $('day').textContent=DAYS[n.dow]+' · ora di Lecce';
+  const dow=custom?custom.dow:n.dow,now=custom?custom.min:n.min;
+  $('modeTxt').textContent=custom?'Orari per il giorno e l\'ora scelti.':'Orari calcolati sull\'ora attuale.';
+  const key=sel+'|'+dow+'|'+now;
+  if(key!==lastKey){const open=$('all')&&$('all').open;lastKey=key;render(dow,now);if(open)$('all').open=true}
+}
+tick();setInterval(tick,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastKey='';tick()}});
+if(sel!=null)setTimeout(()=>{const b=document.querySelector(`#line button[data-i="${sel}"]`);b&&b.scrollIntoView({block:'nearest',inline:'center'})},50);
+
+/* --- PWA: stato rete, installazione, aggiornamenti --- */
+const net=()=>{const on=navigator.onLine;$('net').textContent=on?'Pronta anche offline':'Offline: orari salvati sul telefono';$('net').classList.toggle('off',!on)};
+addEventListener('online',net);addEventListener('offline',net);net();
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let dismissed=false;try{dismissed=localStorage.getItem('s13-install-no')==='1'}catch(e){}
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed)$('install').classList.remove('hide')});
+$('installBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('install').classList.add('hide')});
+$('installNo').addEventListener('click',()=>{$('install').classList.add('hide');try{localStorage.setItem('s13-install-no','1')}catch(e){}});
+addEventListener('appinstalled',()=>$('install').classList.add('hide'));
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(ios&&!standalone&&!dismissed){$('installTxt').textContent='Per installare l\'app: tocca il pulsante Condividi di Safari, poi "Aggiungi alla schermata Home".';$('installBtn').classList.add('hide');$('installNo').textContent='Ok';$('install').classList.remove('hide')}
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  let wantReload=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(wantReload){wantReload=false;location.reload()}});
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    const offer=w=>{$('update').classList.remove('hide');$('reload').onclick=()=>{wantReload=true;w.postMessage('skipWaiting')}};
+    if(reg.waiting&&navigator.serviceWorker.controller)offer(reg.waiting);
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer(w)})});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+  }).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
