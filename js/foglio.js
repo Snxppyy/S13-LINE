@@ -104,13 +104,14 @@ export function creaFoglio({el,dim,cima,chiudi,titolo,quandoApre=()=>{},quandoCh
 // (su un pulsante: un tocco preme, un trascinamento sposta; in orizzontale scorre la fila dei preferiti) e quando
 // lo lasci va alla fase più vicina a dove sarebbe arrivato con la sua velocità. In fase 3 si scende tirando giù
 // dall'inizio. Maniglia: sale di una fase (dalla 3 torna alla 1). Esc e tocco sulla mappa scurita: fase 1.
-// attivo(): se il foglio si può aprire; bordo(px): dove finisce la mappa visibile (per inquadrarla).
-export function creaPannello({sheet,dim,maniglia,osserva=[],attivo=()=>true,bordo=()=>{},quandoApre=()=>{}}){
+// attivo(): se il foglio si può aprire; bordo(px): dove finisce la mappa visibile (per inquadrarla);
+// dove(px): dove si trova il bordo alto del foglio, a ogni fotogramma.
+export function creaPannello({sheet,dim,maniglia,osserva=[],attivo=()=>true,bordo=()=>{},dove=()=>{},quandoApre=()=>{}}){
   const S=$(sheet),D=$(dim),M=$(maniglia);
-  let F=[0],n=0,y=null,g=null,ultimoBordo=null;   // F: fasi dalla più bassa alla più alta; n: fase attuale
+  let F=[0],n=0,y=null,g=null,ultimoBordo=null,tC=0;   // F: fasi dalla più bassa alla più alta; n: fase attuale
   const cima=()=>parseFloat(getComputedStyle(S).top)||0;
   const su=()=>n===F.length-1&&F.length>1;
-  function calcola(){const t=cima(),out=$('out'),sb=$('sbp').offsetHeight,h=innerHeight-t;
+  function calcola(){const t=tC=cima(),out=$('out'),sb=$('sbp').offsetHeight,h=innerHeight-t;
     // spostamento per vedere fino a px dall'alto del foglio, con "sotto" px di margine (più il bordo sicuro in basso)
     const vede=(px,sotto)=>Math.round(Math.max(0,h-(px+sotto+sb)));
     const segno=out.querySelector('.f1'),fondo=out.offsetTop+out.offsetHeight;
@@ -122,7 +123,7 @@ export function creaPannello({sheet,dim,maniglia,osserva=[],attivo=()=>true,bord
   // velo scuro: nullo fino alla fase 2, pieno in fase 3
   function velo(v){const base=F.length>2?F[F.length-2]:F[0];return base>0?Math.max(0,Math.min(1,1-v/base)):0}
   // il velo scuro dipende dalla posizione del foglio, fotogramma per fotogramma (un solo valore, mai disallineati)
-  function disegna(v){y=v;S.style.transform=`translateY(${v}px)`;const p=velo(v);D.style.opacity=String(p);if(p>0)D.hidden=false}
+  function disegna(v){y=v;S.style.transform=`translateY(${v}px)`;const p=velo(v);D.style.opacity=String(p);if(p>0)D.hidden=false;dove(v+tC)}
   const molla=creaMolla(disegna,v=>{if(velo(v)===0&&!g)D.hidden=true});
   // tempo: secondi (0 o "riduci movimento" = subito); vel: velocità di partenza (px/ms) dopo un trascinamento
   function metti(v,tempo,vel){if(!tempo||pocoMoto.matches)molla.salta(v);else molla.vai(v,vel===undefined?undefined:vel*1000,tempo)}

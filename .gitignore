@@ -6,3 +6,5 @@ orari/
 .claude/
 # Dati grezzi di OpenStreetMap (grandi): si rigenerano con strumenti/scarica_strade.py
 dati/osm-grezzo.json
+# Logo originale grande (le icone del sito sono in icons/): resta solo sul Mac
+grafica/

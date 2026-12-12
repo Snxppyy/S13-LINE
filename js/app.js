@@ -68,7 +68,9 @@ function waitShort(x){const t=T();if(x.dom)return t.tomorrow;const w=x.wait;
   return w<=0?t.wait(0):w<60?`${w} min`:`${Math.floor(w/60)} h ${String(w%60).padStart(2,'0')}`}
 function dirBtn(s,d,g,now,eff){const t=T(),r=next3(s,d,g,now),name=d==='E'?'Ecotekne':'City Terminal';
   const val=r===null?t.notHere:r.length?waitShort(r[0]):t.noneShort;
-  return `<button class="cell dirb" type="button" data-dir="${d}" aria-pressed="${d===eff}"${r===null?' disabled':''}><span class="lab"><i class="${d}"></i>${name}</span><span class="val">${esc(val)}</span></button>`}
+  // Nel bottone della direzione scelta c'è solo il nome: i minuti sono già nel numero grande sotto.
+  if(d===eff)return `<button class="cell dirb" type="button" data-dir="${d}" aria-pressed="true"><span class="lab"><i class="${d}"></i>${t.towards}</span><span class="val nome">${name}</span></button>`;
+  return `<button class="cell dirb" type="button" data-dir="${d}" aria-pressed="false"${r===null?' disabled':''}><span class="lab"><i class="${d}"></i>${name}</span><span class="val">${esc(val)}</span></button>`}
 // Blocco grande: tra quanto passa la prossima corsa della direzione scelta (fase 1 del foglio).
 function bigBlock(s,d,g,now){const t=T(),r=next3(s,d,g,now);
   if(!r||!r.length)return `<p class="empty">${t.none}</p>`;
@@ -127,6 +129,7 @@ function render(g,now){const t=T();
   const s=STOPS[sel],day=dayLabel(g);
   // Se alla fermata il filobus passa in una sola direzione, si usa quella.
   const eff=times(s,dir,g)===null?(dir==='E'?'C':'E'):dir;
+  const unaDir=times(s,'E',g)===null||times(s,'C',g)===null;
   const fav=prefs.includes(s.name);
   // La fila dei preferiti resta dove l'avevi fatta scorrere, anche se il pannello viene ridisegnato.
   const scorsi=$('out').querySelector('.favs')?.scrollLeft||0;
@@ -140,7 +143,9 @@ function render(g,now){const t=T();
   $('out').innerHTML=`<div class="pan"><div class="pstop"><h2 title="${esc(s.name)}">${esc(s.name)}</h2>`+
     `<button class="star${appena===s.name?' pop':''}" id="star" type="button" aria-pressed="${fav}" aria-label="${fav?t.favRemove:t.favAdd}">${STELLA}</button><button class="btn" id="chg" type="button">${t.change}</button></div>`+
     (custom?`<p class="sub">${esc(t.at(day,hm(now)))}</p>`:'')+(geo&&geo.stato!=='near'?geoMsg():'')+
-    `<div class="g2 dirs" id="pdir" data-on="${eff}" role="group" aria-label="${t.dirAria}">${dirBtn(s,'E',g,now,eff)}${dirBtn(s,'C',g,now,eff)}</div>`+
+    // Se il filobus passa in una sola direzione (capolinea, fermate di Ecotekne...) c'è solo il suo bottone, largo quanto la riga.
+    (unaDir?`<div class="dirs uno" id="pdir" data-on="${eff}" role="group" aria-label="${t.dirAria}">${dirBtn(s,eff,g,now,eff)}</div>`
+      :`<div class="g2 dirs" id="pdir" data-on="${eff}" role="group" aria-label="${t.dirAria}">${dirBtn(s,'E',g,now,eff)}${dirBtn(s,'C',g,now,eff)}</div>`)+
     bigBlock(s,eff,g,now)+`<i class="f1"></i>`+
     nextBlock(s,eff,g,now)+walkHTML(rispetto(s))+
     favsHTML(s)+
@@ -200,7 +205,12 @@ function renderOrari(s,eff,g,now){const k=`${sel}|${eff}|${g.k}|${g.dow}`;
 $('hours').addEventListener('click',e=>{if(!e.target.closest('#prima'))return;primeAperte=true;lastKey='';tick();$('orariT').focus({preventScroll:true})});
 // Il pannello della fermata è un foglio unico: tirato su (da qualsiasi punto) mostra anche tutti gli orari.
 const pannello=creaPannello({sheet:'sheet',dim:'tdim',maniglia:'grab',osserva:['update','install','out'],
-  attivo:()=>sel!=null,bordo:bordoMappa,quandoApre:()=>manigliaVista()});
+  attivo:()=>sel!=null,bordo:bordoMappa,quandoApre:()=>manigliaVista(),dove:fogliAlto});
+// Quando il foglio sale fin sotto la campanella, lei e la scritta "© OpenStreetMap" spariscono in dissolvenza
+// (resterebbero tagliate o sopra gli interruttori) e tornano quando il foglio scende.
+function fogliAlto(px){const b=$('avvBtn').offsetTop+$('avvBtn').offsetHeight,alto=px<b+24;
+  if(alto===document.documentElement.classList.contains('alto'))return;
+  document.documentElement.classList.toggle('alto',alto);if(alto)setTimeout(()=>{if(avvAperto())avvChiudi(false)})}
 // Suggerimento, una volta sola: alla prima apertura il pannello sale di poco e torna giù, per far capire
 // che si tira su. Non parte se tocchi lo schermo prima, se l'hai già aperto o con "riduci movimento".
 const manigliaVista=()=>{try{localStorage.setItem('s13-maniglia','1')}catch(e){}};

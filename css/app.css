@@ -71,9 +71,8 @@ html.tend-on{overflow:hidden}
 header.top{position:fixed;z-index:2;top:0;left:0;right:0;max-width:1100px;margin:0 auto;box-sizing:border-box;height:calc(var(--padt) + 44px);
   padding:var(--padt) max(var(--side),env(safe-area-inset-right)) 0 max(var(--side),env(safe-area-inset-left));display:flex;align-items:center;gap:8px}
 h1.brand{display:flex;align-items:center;gap:7px;margin:0;font-size:20px;line-height:1;font-weight:800;letter-spacing:.01em}
-.badge{background:var(--red);color:#fff;font-weight:800;font-size:16px;line-height:1;padding:9px 9px;border-radius:10px}
-/* "LINE" resta nel titolo per i lettori di schermo (S13 LINE), ma non si vede: in alto c'è poco spazio. */
-.bname{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Logo S13 LINE (lo stesso dell'icona dell'app): il nome per i lettori di schermo è nel testo alternativo. */
+.logo{display:block;width:40px;height:40px;border-radius:11px;box-shadow:0 1px 3px #00000026;-webkit-user-drag:none;user-select:none}
 .clk{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;padding:5px 11px;border:1px solid var(--rule);border-radius:99px;background:var(--bg)}
 .sub{color:var(--mute);font-size:14px;margin-top:4px}
 .tgs{margin-left:auto;display:flex;gap:6px}
@@ -146,9 +145,11 @@ button.dirb{font:inherit;color:inherit;border:0;cursor:pointer;width:100%}
 .dirs{position:relative;isolation:isolate}
 .dirs::before{content:"";position:absolute;z-index:1;left:0;top:0;bottom:0;width:calc(50% - 4px);border-radius:12px;background:var(--ink);transform:translateX(var(--da,0px));transition:transform 200ms var(--ease-out);pointer-events:none}
 .dirs[data-on="C"]::before{transform:translateX(var(--da,calc(100% + 8px)))}   /* --da: punto di partenza (js/app.js) */
+.dirs.uno::before{width:100%;transform:none}   /* una sola direzione: il riquadro scuro è tutto il bottone */
 .dirs .lab,.dirs .val{position:relative;z-index:2;transition:color 200ms ease}
 button.dirb[aria-pressed=true] .lab,button.dirb[aria-pressed=true] .val{color:var(--bg)}
 button.dirb:disabled{cursor:default;opacity:.55}
+.dirs .val.nome{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button.dirb:disabled .val{font-size:16px;font-weight:600;color:var(--mute)}
 button.dirb:focus-visible,.lnk:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 0 2px}
@@ -209,7 +210,10 @@ button,.ttop,.favs{-webkit-user-select:none;user-select:none;-webkit-touch-callo
   font-size:11px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
 .avvb.imp .n{background:var(--red);color:#fff}
 /* Campanella aperta: piena scura, come le scelte degli interruttori. */
-.avvb{transition:transform 160ms var(--ease-out),background-color 150ms ease,color 150ms ease,border-color 150ms ease}
+.avvb{transition:transform 160ms var(--ease-out),background-color 150ms ease,color 150ms ease,border-color 150ms ease,opacity 150ms ease,visibility 0s}
+/* Foglio salito fin sotto la campanella (js/app.js, fogliAlto): campanella e "© OpenStreetMap" spariscono in dissolvenza. */
+.osm{transition:opacity 150ms ease,visibility 0s}
+html.alto .avvb,html.alto .osm{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 150ms ease,visibility 0s 150ms}
 .avvb[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .avvb svg{transform-origin:50% 15%}
 /* Il numero compare piano quando arriva un avviso (non salta fuori dal nulla). */
