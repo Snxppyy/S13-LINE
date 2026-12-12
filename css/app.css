@@ -161,9 +161,8 @@ button.dirb:focus-visible,.lnk:focus-visible{outline:3px solid var(--blue);outli
 .pan .empty{padding:6px 14px}
 .lnk{font:inherit;font-size:15px;font-weight:700;color:var(--ink);display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);cursor:pointer;text-align:left}
 .lnk::after{content:"›";font-size:22px;font-weight:600;color:var(--mute);line-height:1}
-/* Sul telefono: niente riquadro grigio al tocco e niente selezione del testo o menu tenendo premuto un pulsante
-   (la risposta al tocco la danno già i pulsanti che si abbassano). I campi di testo restano normali. */
-button,a,.grab,.ttop{-webkit-tap-highlight-color:transparent}
+/* Sul telefono: niente selezione del testo o menu tenendo premuto un pulsante (la risposta al tocco la danno già
+   i pulsanti che si abbassano; il riquadro grigio al tocco è tolto in base.css). I campi di testo restano normali. */
 button,.ttop,.favs{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* Risposta al tocco: i pulsanti si abbassano appena quando li premi. */
 .btn,.lnk,button.dirb{transition:transform 160ms var(--ease-out)}

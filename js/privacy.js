@@ -8,4 +8,7 @@ const apply=()=>{document.documentElement.lang=lang;b.textContent=lang==='it'?'E
 b.hidden=false;
 b.addEventListener('click',()=>{lang=lang==='it'?'en':'it';try{localStorage.setItem('s13-lingua',lang)}catch(e){}apply()});
 apply();
+// Barra in alto del telefono dello stesso colore della pagina, anche col tema scelto a mano nell'app.
+let tema=null;try{tema=localStorage.getItem('s13-tema')}catch(e){}
+if(tema==='light'||tema==='dark')document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=tema==='dark'?'#0e1116':'#ffffff');
 }
