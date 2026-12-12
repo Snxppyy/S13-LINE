@@ -37,6 +37,9 @@ export const L={
   langAria:'Lingua',themeAria:'Tema',lightAria:'Tema chiaro',darkAria:'Tema scuro',
   change:'Cambia',walkOn:'A piedi',roadLab:'Di strada',walkLab:'A piedi, circa',distLab:'In linea d\'aria',dirAria:'Direzione',notHere:'qui non passa',
   nextIn:'Prossimo filobus tra',passAt:'Passa alle',firstLab:'Prima corsa',dayLab:'Giorno',allTimes:'Tutti gli orari',otherDay:'Altro giorno',otherDayTime:'Altro giorno o ora',close:'Chiudi',
+  avvTitle:'Avvisi',avvAria:n=>n?`Avvisi: ${n}`:'Avvisi',avvNone:'Nessun avviso per questo giorno e questa fermata.',
+  avvSempre:'Gli orari sono quelli programmati da SGM e possono cambiare (scioperi, deviazioni, lavori): controlla sempre gli avvisi alle fermate.',
+  avvVar:'Variazione',avvOrario:'Orario del giorno',avvDal:(a,b)=>a===b?`il ${a}`:`dal ${a} al ${b}`,
   notePrefix:'Nota: ',copy:'Copia gli orari',copied:'Copiato.',copiedBtn:'Copiato ✓',copyFail:'Copia non riuscita.',
   all:day=>`Tutti gli orari di ${day} a questa fermata`,earlier:h=>`Corse prima delle ${h}`},
  en:{days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],festDay:'public holiday',
@@ -75,6 +78,9 @@ export const L={
   langAria:'Language',themeAria:'Theme',lightAria:'Light theme',darkAria:'Dark theme',
   change:'Change',walkOn:'On foot',roadLab:'Walking distance',walkLab:'On foot, about',distLab:'As the crow flies',dirAria:'Direction',notHere:'no service here',
   nextIn:'Next bus in',passAt:'Departs at',firstLab:'First bus',dayLab:'Day',allTimes:'All times',otherDay:'Other day',otherDayTime:'Other day or time',close:'Close',
+  avvTitle:'Notices',avvAria:n=>n?`Notices: ${n}`:'Notices',avvNone:'No notices for this day and stop.',
+  avvSempre:'Times are the ones scheduled by SGM and may change (strikes, diversions, roadworks): always check the notices at the stops.',
+  avvVar:'Service change',avvOrario:'Timetable of the day',avvDal:(a,b)=>a===b?`on ${a}`:`from ${a} to ${b}`,
   notePrefix:'Note: ',copy:'Copy times',copied:'Copied.',copiedBtn:'Copied ✓',copyFail:'Copy failed.',
   all:day=>`All ${day} times at this stop`,earlier:h=>`Times before ${h}`}
 };

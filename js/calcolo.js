@@ -2,7 +2,10 @@
 // Legge gli orari, riconosce tipo di giorno e festivi, trova le prossime corse e cerca le fermate.
 import {RAW} from './linee/s13-orari.js';
 import {STOPS,NO_SERVICE} from './linee/s13-fermate.js';
+import {AVVISI} from './linee/s13-avvisi.js';
 export {STOPS};
+// Variazioni e avvisi non ancora finiti alla data di oggi (AAAA-MM-GG), dal più vicino.
+export const variazioni=oggi=>AVVISI.filter(a=>a.al>=oggi).sort((a,b)=>a.dal<b.dal?-1:1);
 
 export const toM=s=>{const[h,m]=s.split(':');return +h*60+ +m};
 export const hm=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
@@ -65,5 +68,5 @@ export function piuVicina(lat,lon){let best=null;
 export function romeNow(){
   const p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Rome',weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()))p[x.type]=x.value;
   const [y,m,d]=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).split('-').map(Number);
-  return {day:realDay(y,m,d),dow:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday),min:(+p.hour%24)*60+ +p.minute,sec:+p.second};
+  return {day:realDay(y,m,d),data:`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,dow:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday),min:(+p.hour%24)*60+ +p.minute,sec:+p.second};
 }

@@ -35,7 +35,7 @@ Caso di prova usato per verificare che i calcoli siano giusti: **Porta Napoli, g
 - **Pannello a tre fasi**: all'apertura è basso e mostra solo il necessario (fermata, direzione, prossimo filobus); tirandolo su compaiono le corse dopo, i minuti a piedi e i preferiti, poi copre lo schermo con **tutti gli orari del giorno**, raggruppati per ora come ai cartelli delle fermate.
 - Scelta di un altro giorno o di un'altra ora, pulsante per copiare il risultato.
 - Orari ufficiali SGM 2026/27 per quattro tipi di giorno: lunedì-giovedì, venerdì, sabato, domenica e festivi. Riconosce da sola i festivi nazionali (es. Natale, Pasquetta) e usa l'orario della domenica.
-- Avvisi per venerdì, sabato, domenica e festivi; in fondo alla pagina cita la fonte (sito SGM).
+- **Avvisi** in una campanella in alto (con il numero): orario del giorno (venerdì, sabato, domenica, festivi), note sulla fermata e variazioni annunciate da SGM; in fondo alla pagina cita la fonte (sito SGM).
 - È una PWA: si installa sulla schermata Home, funziona offline (mappa compresa) e, quando esce una versione nuova, mostra il pulsante "Aggiorna".
 - Pagina Privacy: l'app non raccoglie dati, nessun tracking, nessun servizio di terze parti (carattere del telefono, mappa salvata nel sito).
 - Icona rossa con la scritta "S13", senza loghi dell'azienda di trasporto.

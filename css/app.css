@@ -197,6 +197,55 @@ button,.ttop,.favs{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .loc svg,.near svg{width:20px;height:20px}
 .pin{fill:var(--red)}.pinh{fill:var(--bg)}
 .loc .pin{fill:#fff}.loc .pinh{fill:var(--red)}
+/* Avvisi: campanella sotto l'interruttore del tema. Il numero dice quanti avvisi ci sono (rosso se importanti). */
+.avvb{position:absolute;top:calc(var(--padt) + 52px);right:calc(max(var(--side),env(safe-area-inset-right)) + 15px);width:36px;height:36px;padding:0;
+  border-radius:50%;border:1px solid var(--rule);background:var(--bg);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:transform 160ms var(--ease-out)}
+.avvb::after{content:"";position:absolute;inset:-4px}   /* zona da toccare di 44 px */
+.avvb:active{transform:scale(.95)}
+.avvb:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.avvb svg{width:18px;height:18px}
+.avvb .ico{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.avvb .n{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--amber);color:#10131a;
+  font-size:11px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.avvb.imp .n{background:var(--red);color:#fff}
+/* Campanella aperta: piena scura, come le scelte degli interruttori. */
+.avvb{transition:transform 160ms var(--ease-out),background-color 150ms ease,color 150ms ease,border-color 150ms ease}
+.avvb[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.avvb svg{transform-origin:50% 15%}
+/* Il numero compare piano quando arriva un avviso (non salta fuori dal nulla). */
+.avvb .n{transition:transform 200ms var(--ease-out),opacity 200ms var(--ease-out)}
+@starting-style{.avvb .n{transform:scale(.6);opacity:0}}
+/* Finestrella degli avvisi: si apre dalla campanella, in alto a destra, e copre solo un angolo della mappa.
+   Cresce dal punto della campanella (200 ms) e si chiude più svelta (150 ms); è una transizione, quindi
+   riaprirla mentre si chiude la fa tornare indietro da dov'è. Chiusa è invisibile e non si raggiunge col Tab. */
+header.top.avv-on{z-index:16}   /* sopra il pannello anche quando è tutto aperto */
+.avvp{position:absolute;top:calc(var(--padt) + 96px);right:max(var(--side),env(safe-area-inset-right));width:min(300px,calc(100vw - 2 * var(--side)));
+  background:var(--bg);border:1px solid var(--rule);border-radius:16px;box-shadow:0 12px 32px -10px #0000003d,0 2px 8px #00000014;
+  transform-origin:calc(100% - 33px) -10px;opacity:0;transform:scale(.96) translateY(-4px);visibility:hidden;pointer-events:none;
+  transition:opacity 150ms var(--ease-out),transform 150ms var(--ease-out),visibility 0s 150ms}
+.avvp[data-open]{opacity:1;transform:none;visibility:visible;pointer-events:auto;
+  transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out),visibility 0s}
+/* punta verso la campanella */
+.avvp::before{content:"";position:absolute;top:-7px;right:27px;width:12px;height:12px;background:var(--bg);border:1px solid var(--rule);border-right:0;border-bottom:0;border-radius:3px 0 0 0;transform:rotate(45deg)}
+.avvh{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 2px 16px}
+.avvh h2{margin:0;font-size:17px;font-weight:800;outline:none}
+.avvx{width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:var(--mute);display:grid;place-items:center;cursor:pointer;position:relative;transition:transform 160ms var(--ease-out),background-color 150ms ease}
+.avvx::after{content:"";position:absolute;inset:-6px}   /* zona da toccare di 44 px */
+.avvx:active{transform:scale(.92);background:var(--soft)}
+.avvx:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.avvx svg{width:16px;height:16px}.avvx .ico{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.avvl{max-height:min(40vh,320px);overflow-y:auto;overscroll-behavior:contain;padding:0 16px 12px}
+/* ogni avviso: pallino (giallo, rosso se importante), etichetta piccola, testo */
+.av{display:grid;grid-template-columns:8px 1fr;gap:0 10px;padding:9px 0;border-top:1px solid var(--rule)}
+.av:first-child{border-top:0}
+.av>i{width:8px;height:8px;border-radius:50%;background:var(--amber);margin-top:5px}
+.av.imp>i{background:var(--red)}
+.av p{margin:1px 0 0;font-size:15px;line-height:1.4}
+.avvl .empty{padding:8px 0;font-size:15px}
+.avvl .sempre{color:var(--mute);font-size:13px;line-height:1.4;margin:0;padding-top:9px;border-top:1px solid var(--rule)}
+/* All'apertura gli avvisi entrano uno dopo l'altro, appena (35 ms tra uno e l'altro); mai quando si aggiornano. */
+@keyframes avEntra{from{opacity:0;transform:translateY(4px)}}
+.avvp[data-open] .av,.avvp[data-open] .sempre{animation:avEntra 240ms var(--ease-out) both;animation-delay:calc(40ms + var(--i,0) * 35ms)}
 /* Foglio "Cambia fermata": ricerca e linea in verticale. */
 .cam{gap:12px}
 .crow{display:flex;gap:8px}
@@ -248,6 +297,8 @@ button.dirb[aria-pressed=true]:active{transform:none}   /* il riquadro scuro sta
 /* Riduci movimento (impostazione del telefono): niente scorrimenti né pressioni animate; i fogli compaiono in dissolvenza
    (js/foglio.js) e la mappa salta subito alla posizione giusta (js/mappa.js). Sta in fondo per valere su tutto. */
 @media(prefers-reduced-motion:reduce){.bar{transition:opacity 250ms ease}}
-@media(prefers-reduced-motion:reduce){.dirs::before,.dirs .lab,.dirs .val,.tg::before,.tg button,.fav,.star,#vline button,.btn,.lnk,button.dirb{transition:none}}
+@media(prefers-reduced-motion:reduce){.avvb,.avvb .n,.avvx,.dirs::before,.dirs .lab,.dirs .val,.tg::before,.tg button,.fav,.star,#vline button,.btn,.lnk,button.dirb{transition:none}}
 @media(prefers-reduced-motion:reduce){.star.pop svg{animation:none}.fav.nuova{animation-name:fadeSolo}.fresh{animation-name:fadeSolo}.cerca .pinw::after{animation:lampeggia 1.2s ease infinite;transform:none;opacity:.5}}
 @keyframes fadeSolo{from{opacity:0}}
+/* Riduci movimento: la finestrella degli avvisi compare e sparisce solo in dissolvenza. */
+@media(prefers-reduced-motion:reduce){.avvp,.avvp[data-open]{transform:none}.avvp[data-open] .av,.avvp[data-open] .sempre{animation-name:fadeSolo}}

@@ -1,7 +1,7 @@
 // S13 LINE: interfaccia della pagina principale.
 // Pannello della fermata (direzione, minuti, corse dopo), preferiti, foglio "Cambia fermata",
 // tutti gli orari nel pannello tirato su, posizione e percorso a piedi, scelta di giorno e ora, copia.
-import {STOPS,toM,hm,times,next3,norm,search,chosenDay,romeNow,piuVicina,distanza} from './calcolo.js';
+import {STOPS,toM,hm,times,next3,norm,search,chosenDay,romeNow,piuVicina,distanza,variazioni} from './calcolo.js';
 import {lang,setLang,T,festName,dayLabel} from './testi.js';
 import {net,initPwa} from './pwa.js';
 import {initMappa,mostraMappa,bordoMappa,metri as inMetri} from './mappa.js';
@@ -93,25 +93,38 @@ function walkHTML(r){const t=T();
   const rt=r.route,min=rt?rt.min:Math.max(1,Math.ceil(r.d*1.3/75)),m=rt?rt.metri:r.d;
   return `<div class="g2"><div class="cell"><span class="lab"><i class="me"></i>${rt?t.walkOn:t.walkLab}</span><span class="val">${min} min</span></div><div class="cell"><span class="lab">${rt?t.roadLab:t.distLab}</span><span class="val">${distTxt(m)}</span></div></div>`}
 
+// --- Avvisi: campanella sotto l'interruttore del tema e finestrella con tutti gli avvisi ---
+// Giorno senza servizio, variazioni (js/linee/s13-avvisi.js, dalla data di oggi fino alla fine), avviso del giorno
+// (venerdì, sabato, domenica, festivi) e note sulla fermata scelta. Il numero sulla campanella li conta; è rosso se
+// ce n'è uno importante. In fondo resta sempre il promemoria di controllare gli avvisi alle fermate.
+const dm=d=>d.slice(8,10)+'/'+d.slice(5,7);
+function renderAvvisi(g,s){const t=T(),day=dayLabel(g),L=[];
+  if(g.k==='NO')L.push({imp:true,lab:t.avvOrario,txt:t.noService(festName(g.fest))});
+  for(const a of variazioni(romeNow().data))L.push({imp:!!a.importante,lab:`${t.avvVar} · ${t.avvDal(dm(a.dal),dm(a.al))}`,txt:a[lang]||a.it});
+  const giorno=g.k==='NO'?'':g.fest?t.holiday(festName(g.fest)):g.k==='FE'?(g.dow===0?t.sunday:t.festChosen):g.k==='SA'?t.saturday:g.k==='VE'?t.friday:'';
+  if(giorno)L.push({lab:t.avvOrario,txt:giorno});
+  if(s){const f=[];
+    if(s.name==='Ecotekne-Campus')f.push(t.campus);
+    if(s.name==='Ecotekne-Isufi')f.push(t.isufi);
+    if(s.name==='Alvar Aalto'||s.name.startsWith('Ospedale')){const n=times(s,'E',g).length;f.push(n?t.few(n,day):t.fewNone)}
+    f.forEach(x=>L.push({lab:s.name,txt:cap(x)+'.'}))}
+  const html=(L.length?L.map((a,i)=>`<div class="av${a.imp?' imp':''}" style="--i:${i}"><i></i><div><span class="lab">${esc(a.lab)}</span><p>${esc(a.txt)}</p></div></div>`).join(''):`<p class="empty">${t.avvNone}</p>`)+
+    `<p class="sempre" style="--i:${L.length}">${t.avvSempre}</p>`;
+  if($('avvL').innerHTML!==html)$('avvL').innerHTML=html;   // solo se cambia: così gli avvisi non rientrano a ogni minuto
+  const n=$('avvN'),imp=L.some(a=>a.imp);n.hidden=!L.length;n.textContent=L.length;
+  $('avvBtn').classList.toggle('imp',imp);$('avvBtn').setAttribute('aria-label',t.avvAria(L.length))}
+
 let prima={};   // ultimo pannello disegnato: per animare solo i cambiamenti veri
 const copiaT=[0,0];   // timer della scritta del pulsante Copia
 function render(g,now){const t=T();
+  renderAvvisi(g,sel!=null?STOPS[sel]:null);
   $('grab').hidden=sel==null;$('mode').hidden=sel==null;   // senza fermata non servono
   if(sel==null){   // prima apertura: nessuna fermata ancora
     $('out').innerHTML=`<div class="pan first"><h2>${t.where}</h2>${geoMsg()}`+
       (navigator.geolocation?`<button class="btn primary loc${geo&&geo.stato==='wait'?' cerca" aria-disabled="true':''}" id="useLoc" type="button"><span class="pinw">${PIN}</span>${t.useLoc}</button>`:'')+
       `<button class="lnk" id="fromList" type="button">${t.fromList}</button></div>`;
     $('more').innerHTML='';$('orari').hidden=true;pannello.chiudi();return}
-  const s=STOPS[sel],day=dayLabel(g);let note='';
-  if(g.k==='NO')note=t.noService(festName(g.fest));
-  else if(g.fest)note=t.holiday(festName(g.fest));
-  else if(g.k==='FE')note=g.dow===0?t.sunday:t.festChosen;
-  else if(g.k==='SA')note=t.saturday;
-  else if(g.k==='VE')note=t.friday;
-  const miss=[];
-  if(s.name==='Ecotekne-Campus')miss.push(t.campus);
-  if(s.name==='Ecotekne-Isufi')miss.push(t.isufi);
-  if(s.name==='Alvar Aalto'||s.name.startsWith('Ospedale')){const n=times(s,'E',g).length;miss.push(n?t.few(n,day):t.fewNone)}
+  const s=STOPS[sel],day=dayLabel(g);
   // Se alla fermata il filobus passa in una sola direzione, si usa quella.
   const eff=times(s,dir,g)===null?(dir==='E'?'C':'E'):dir;
   const fav=prefs.includes(s.name);
@@ -121,18 +134,16 @@ function render(g,now){const t=T();
   const vecchio=prima.sel===sel?$('pdir'):null,tr=vecchio?getComputedStyle(vecchio,'::before').transform:'none';
   const daX=vecchio?(tr==='none'?0:new DOMMatrix(tr).m41):null;
   // Il pannello è in ordine di importanza: il foglio, a seconda di quanto è tirato su, ne mostra solo l'inizio.
-  // Fase 1 (all'apertura): nome, direzione e prossimo filobus, più gli avvisi che non si possono perdere
-  // (posizione cercata o lontana, giorno senza servizio, giorno o ora scelti a mano). Il segno .f1 chiude la fase 1.
-  // Fase 2: corse dopo, a piedi, avvisi del giorno, preferiti, "Tutti gli orari" e "Altro giorno".
+  // Fase 1 (all'apertura): nome, direzione e prossimo filobus, più la posizione cercata o lontana e il giorno o l'ora
+  // scelti a mano. Il segno .f1 chiude la fase 1. Fase 2: corse dopo, a piedi, preferiti, "Tutti gli orari" e "Altro giorno".
+  // Gli avvisi (giorno, fermata, variazioni) non stanno qui: sono nel foglio della campanella (renderAvvisi).
   $('out').innerHTML=`<div class="pan"><div class="pstop"><h2 title="${esc(s.name)}">${esc(s.name)}</h2>`+
     `<button class="star${appena===s.name?' pop':''}" id="star" type="button" aria-pressed="${fav}" aria-label="${fav?t.favRemove:t.favAdd}">${STELLA}</button><button class="btn" id="chg" type="button">${t.change}</button></div>`+
     (custom?`<p class="sub">${esc(t.at(day,hm(now)))}</p>`:'')+(geo&&geo.stato!=='near'?geoMsg():'')+
-    (note&&g.k==='NO'?`<p class="note">${note}</p>`:'')+
     `<div class="g2 dirs" id="pdir" data-on="${eff}" role="group" aria-label="${t.dirAria}">${dirBtn(s,'E',g,now,eff)}${dirBtn(s,'C',g,now,eff)}</div>`+
     bigBlock(s,eff,g,now)+`<i class="f1"></i>`+
     nextBlock(s,eff,g,now)+walkHTML(rispetto(s))+
-    (note&&g.k!=='NO'?`<p class="note">${note}</p>`:'')+
-    (miss.length?`<p class="few">${t.notePrefix}${miss.join('; ')}.</p>`:'')+favsHTML(s)+
+    favsHTML(s)+
     `<div class="g2"><button class="lnk" id="allBtn" type="button">${t.allTimes}</button><button class="lnk" id="dayBtn" type="button">${t.otherDay}</button></div></div>`;
   const fila=$('out').querySelector('.favs');if(fila)fila.scrollLeft=scorsi;
   // Il riquadro scuro riparte da dove si trovava e scivola sulla direzione scelta (il pannello viene ridisegnato).
@@ -196,7 +207,7 @@ const manigliaVista=()=>{try{localStorage.setItem('s13-maniglia','1')}catch(e){}
 function suggerimento(){let visto=true;try{visto=localStorage.getItem('s13-maniglia')==='1'}catch(e){}
   if(visto||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   let toccato=false;addEventListener('pointerdown',()=>{toccato=true},{once:true});
-  setTimeout(()=>{if(toccato||sel==null||pannello.aperto()||cambia.aperto())return;pannello.suggerisci();manigliaVista()},1400)}
+  setTimeout(()=>{if(toccato||sel==null||pannello.aperto()||cambia.aperto()||avvAperto())return;pannello.suggerisci();manigliaVista()},1400)}
 
 // --- Foglio "Cambia fermata": ricerca, "Vicino a me", linea in verticale con la distanza da te ---
 function hint(s){const t=T(),h=[];
@@ -210,6 +221,24 @@ function renderVline(){const q=$('q').value,cerca=!!norm(q),ids=cerca?search(q):
   $('vline').innerHTML=ids.length?ids.map(i=>{const s=STOPS[i],h=hint(s),d=pos&&s.lat!=null?distTxt(distanza(pos.lat,pos.lon,s.lat,s.lon)):'';
     return `<li><button type="button" data-i="${i}"${i===sel?' aria-current="true"':''}><i></i><span class="nm">${esc(corto(s.name))}${prefs.includes(s.name)?STELLA:''}</span>${h?`<small>${h}</small>`:''}${d?`<em>${d}</em>`:''}</button></li>`}).join('')
     :`<li class="no">${esc(T().noStop)}</li>`}
+// Finestrella degli avvisi. Si apre e si chiude con la campanella; si chiude anche con la ×, con Esc (il cursore torna
+// sulla campanella) o toccando fuori (e quel tocco arriva comunque a ciò che hai toccato). All'apertura la campanella
+// oscilla appena. Lo stato cambia subito al tocco; l'animazione (CSS) lo segue e si può invertire a metà.
+const avvP=$('avv'),avvB=$('avvBtn');let avvT=0;
+const avvAperto=()=>'open' in avvP.dataset;
+function avvApri(){if(avvAperto())return;clearTimeout(avvT);
+  document.querySelector('header.top').classList.add('avv-on');avvP.dataset.open='';avvB.setAttribute('aria-expanded','true');
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)avvB.querySelector('svg').animate(
+    [{transform:'rotate(0)'},{transform:'rotate(14deg)'},{transform:'rotate(-10deg)'},{transform:'rotate(5deg)'},{transform:'rotate(0)'}],{duration:420,easing:'ease-out'});
+  $('avvT').focus({preventScroll:true})}
+function avvChiudi(torna){if(!avvAperto())return;delete avvP.dataset.open;avvB.setAttribute('aria-expanded','false');
+  avvT=setTimeout(()=>document.querySelector('header.top').classList.remove('avv-on'),160);   // resta sopra finché sparisce
+  if(torna)avvB.focus({preventScroll:true})}
+avvB.addEventListener('click',()=>avvAperto()?avvChiudi(true):avvApri());
+$('avvClose').addEventListener('click',()=>avvChiudi(true));
+addEventListener('pointerdown',e=>{if(avvAperto()&&!avvP.contains(e.target)&&!avvB.contains(e.target))avvChiudi(false)},true);
+// Esc chiude prima la finestrella, e solo quella (il pannello resta dov'è)
+addEventListener('keydown',e=>{if(e.key==='Escape'&&avvAperto()){e.stopImmediatePropagation();avvChiudi(true)}},true);
 const cambia=creaFoglio({el:'cam',dim:'cdim',cima:'camTop',chiudi:'camClose',titolo:'camT',
   quandoApre:()=>{$('q').value='';renderVline();const b=$('vline').querySelector('[aria-current]');if(b)b.scrollIntoView({block:'center'})}});
 $('q').addEventListener('input',renderVline);
