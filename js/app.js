@@ -79,6 +79,18 @@ function bigBlock(s,d,g,now){const t=T(),r=next3(s,d,g,now);
   else{L=t.nextIn;R=t.passAt;RV=hm(f.t);
     V=w<=0?`<span class="bmin t">${cap(t.wait(0))}</span>`:w<60?`<span class="bmin">${w}<small>min</small></span>`:`<span class="bmin">${Math.floor(w/60)}<small>h</small>${String(w%60).padStart(2,'0')}</span>`}
   return `<div class="big"><div><span class="lab">${L}</span>${V}</div><div><span class="lab">${R}</span><span class="bat">${RV}</span></div></div>`}
+// Il tuo bus (fase 1): se sei vicino e si conosce il percorso a piedi, dice se fai in tempo a prendere
+// il prossimo filobus e, se no, quale prendere. Il numero grande resta il prossimo filobus.
+// Solo con l'ora di adesso (non con un altro giorno o ora scelti a mano).
+function piediMin(r){if(!r||!r.vicino)return null;const rt=r.route;
+  return {min:rt?rt.min:Math.max(1,Math.ceil(r.d*1.3/75)),m:rt?rt.metri:r.d,circa:!rt}}
+function tuoBus(s,d,g,now,p){const t=T(),r=next3(s,d,g,now);
+  if(!p||custom||(geo&&geo.stato!=='near')||!r||!r.length||r[0].dom)return '';
+  const a=(p.circa?t.about+' ':'')+`${p.min} min`;
+  if(r[0].wait>=p.min)return `<p class="piedi"><i class="me"></i><span>${t.inTempo(a+` (${distTxt(p.m)})`)}</span></p>`;
+  const x=r.find(x=>x.dom||x.wait>=p.min);
+  const dopo=x?t.prendi(hm(x.t),x.dom?t.tomorrow:t.wait(x.wait)):'';
+  return `<p class="piedi tardi"><i></i><span>${t.nonInTempo(a)}${dopo?' '+dopo:''}</span></p>`}
 // Le due corse dopo (fase 2).
 function nextBlock(s,d,g,now){const t=T(),r=next3(s,d,g,now);if(!r)return '';
   const nx=r.slice(1,3).map(x=>`<div class="cell edge"><span class="lab">${x.dom?cap(t.tomorrow):cap(t.wait(x.wait))}</span><span class="val">${hm(x.t)}</span></div>`).join('');
@@ -131,6 +143,7 @@ function render(g,now){const t=T();
   const eff=times(s,dir,g)===null?(dir==='E'?'C':'E'):dir;
   const unaDir=times(s,'E',g)===null||times(s,'C',g)===null;
   const fav=prefs.includes(s.name);
+  const tuoBusH=tuoBus(s,eff,g,now,piediMin(rispetto(s)));   // "a piedi" nella fase 1, se sei vicino
   // La fila dei preferiti resta dove l'avevi fatta scorrere, anche se il pannello viene ridisegnato.
   const scorsi=$('out').querySelector('.favs')?.scrollLeft||0;
   // Dove si trova adesso il riquadro scuro della direzione (anche a metà di uno scorrimento): il nuovo parte da lì.
@@ -146,8 +159,8 @@ function render(g,now){const t=T();
     // Se il filobus passa in una sola direzione (capolinea, fermate di Ecotekne...) c'è solo il suo bottone, largo quanto la riga.
     (unaDir?`<div class="dirs uno" id="pdir" data-on="${eff}" role="group" aria-label="${t.dirAria}">${dirBtn(s,eff,g,now,eff)}</div>`
       :`<div class="g2 dirs" id="pdir" data-on="${eff}" role="group" aria-label="${t.dirAria}">${dirBtn(s,'E',g,now,eff)}${dirBtn(s,'C',g,now,eff)}</div>`)+
-    bigBlock(s,eff,g,now)+`<i class="f1"></i>`+
-    nextBlock(s,eff,g,now)+walkHTML(rispetto(s))+
+    bigBlock(s,eff,g,now)+tuoBusH+`<i class="f1"></i>`+
+    nextBlock(s,eff,g,now)+(tuoBusH?'':walkHTML(rispetto(s)))+
     favsHTML(s)+
     `<div class="g2"><button class="lnk" id="allBtn" type="button">${t.allTimes}</button><button class="lnk" id="dayBtn" type="button">${t.otherDay}</button></div></div>`;
   const fila=$('out').querySelector('.favs');if(fila)fila.scrollLeft=scorsi;

@@ -186,6 +186,12 @@ button,.ttop,.favs{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .star svg{width:20px;height:20px}
 .star .st{stroke:var(--amber);stroke-width:1.5;stroke-linejoin:round}
 .star[aria-pressed=false] .st{fill:none;stroke:var(--mute)}
+.piedi{margin:-2px 0 0;padding:8px 14px;border-radius:12px;background:var(--soft);display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:600;line-height:1.35}
+.piedi>i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--blue);box-shadow:0 0 0 2px var(--bg);transform:translateY(1px)}
+/* Non fai in tempo: riga gialla (colore del "fai attenzione" degli avvisi), testo sempre scuro per leggerlo bene. */
+.piedi.tardi{background:color-mix(in srgb,var(--amber) 22%,var(--bg))}
+.piedi.tardi>i{background:var(--amber);box-shadow:none}
+.piedi.tardi span{font-weight:500}.piedi.tardi b{font-weight:800}
 .far{margin:0;background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:600;color:var(--mute)}
 .far b{color:var(--ink);font-weight:800}
 /* Capsula sulla mappa quando la fermata è lontana da te. */

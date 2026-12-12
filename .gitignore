@@ -8,3 +8,8 @@ orari/
 dati/osm-grezzo.json
 # Logo originale grande (le icone del sito sono in icons/): resta solo sul Mac
 grafica/
+# Scheda del prodotto per Impeccable (strumento di design): resta solo sul Mac
+PRODUCT.md
+# Sistema di design per Impeccable (DESIGN.md e dati): resta solo sul Mac
+DESIGN.md
+.impeccable/
