@@ -21,8 +21,16 @@ if(ios&&!standalone&&!dismissed){$('installTxt').dataset.t='installIos';$('insta
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   let wantReload=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(wantReload){wantReload=false;location.reload()}});
+  // Aggiornamento da solo: se la versione nuova arriva entro 15 secondi dall'apertura (o dal ritorno sull'app)
+  // e non hai ancora toccato niente, l'app si ricarica già aggiornata. Se stai usando la pagina, compare la barra
+  // "Aggiorna" e decidi tu, così niente cambia sotto gli occhi mentre leggi un orario.
+  let aperta=performance.now(),toccata=false;
+  for(const ev of ['pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{toccata=true},{passive:true});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){aperta=performance.now();toccata=false}});
+  const daSola=()=>!toccata&&!document.hidden&&performance.now()-aperta<15000;
   navigator.serviceWorker.register('sw.js').then(reg=>{
-    const offer=w=>{$('update').classList.remove('hide');$('reload').onclick=()=>{wantReload=true;w.postMessage('skipWaiting')}};
+    const offer=w=>{if(daSola()){wantReload=true;w.postMessage('skipWaiting');return}
+      $('update').classList.remove('hide');$('reload').onclick=()=>{wantReload=true;w.postMessage('skipWaiting')}};
     if(reg.waiting&&navigator.serviceWorker.controller)offer(reg.waiting);
     reg.addEventListener('updatefound',()=>{const w=reg.installing;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer(w)})});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
