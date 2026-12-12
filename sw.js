@@ -1,6 +1,6 @@
 // Service worker di S13 LINE (modello: build.py lo copia in sw.js): salva l'app sul telefono per usarla offline.
 // La versione cambia da sola quando cambia un file, così il telefono scarica l'aggiornamento.
-const CACHE = 's13-8c538a14b3';
+const CACHE = 's13-f0764d5718';
 const FILES = [
   "./",
   "index.html",
@@ -28,7 +28,8 @@ const FILES = [
   "icons/icon-maskable-512.png"
 ];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  // cache:'reload' = sempre dal sito, mai dalla memoria del browser: così la copia offline è davvero quella nuova.
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()

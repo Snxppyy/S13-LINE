@@ -121,7 +121,11 @@ h1.brand{display:flex;align-items:center;gap:7px;margin:0;font-size:20px;line-he
 .lab .me{background:var(--blue);box-shadow:0 0 0 2px var(--bg)}
 .val{font-size:24px;font-weight:800;line-height:1.15}
 button.dirb{font:inherit;color:inherit;border:0;cursor:pointer;width:100%}
-button.dirb[aria-pressed=true]{background:var(--ink)}
+/* Direzione: un solo riquadro scuro che scivola da un bottone all'altro (200 ms), come negli interruttori. */
+.dirs{position:relative;isolation:isolate}
+.dirs::before{content:"";position:absolute;z-index:1;left:0;top:0;bottom:0;width:calc(50% - 4px);border-radius:12px;background:var(--ink);transition:transform 200ms var(--ease-out);pointer-events:none}
+.dirs[data-on="C"]::before{transform:translateX(calc(100% + 8px))}
+.dirs .lab,.dirs .val{position:relative;z-index:2;transition:color 200ms ease}
 button.dirb[aria-pressed=true] .lab,button.dirb[aria-pressed=true] .val{color:var(--bg)}
 button.dirb:disabled{cursor:default;opacity:.55}
 button.dirb:disabled .val{font-size:16px;font-weight:600;color:var(--mute)}
@@ -190,6 +194,24 @@ button.dirb:focus-visible,.lnk:focus-visible{outline:3px solid var(--blue);outli
 #vline [aria-current] i{background:var(--red);border-color:var(--ink)}
 #vline [aria-current] .nm{font-weight:800}
 #vline .no{color:var(--mute);padding:12px 4px}
+/* Numeri nuovi (altra fermata, altra direzione, è passato il filobus): compaiono in dissolvenza, appena sfocati. */
+@keyframes fresco{from{opacity:0;filter:blur(2px)}}
+.fresh{animation:fresco 150ms var(--ease-out)}
+/* Mentre si cerca la posizione: un alone pulsa intorno al segnaposto, e si ferma appena la posizione arriva. */
+.pinw{position:relative;display:inline-grid;place-items:center}
+.cerca .pinw::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid currentColor;opacity:0;animation:alone 1.2s var(--ease-out) infinite}
+@keyframes alone{0%{transform:scale(.6);opacity:.6}100%{transform:scale(1.5);opacity:0}}
+.geo.cerca{display:flex;align-items:center;gap:8px}
+.geo .pinw svg{width:18px;height:18px}
+@keyframes lampeggia{50%{opacity:.25}}
+/* Stella appena aggiunta: si riempie con un piccolo rimbalzo; la capsula nuova entra in dissolvenza. Solo all'aggiunta. */
+@keyframes rimbalzo{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.star.pop svg{animation:rimbalzo 240ms var(--ease-out)}
+@keyframes entra{from{opacity:0;transform:scale(.95)}}
+.fav.nuova{animation:entra 200ms var(--ease-out)}
+button.dirb[aria-pressed=true]:active{transform:none}   /* il riquadro scuro sta dietro: premuto non si rimpicciolisce */
 /* Riduci movimento (impostazione del telefono): niente scorrimenti né pressioni animate; i fogli compaiono in dissolvenza
    (js/foglio.js) e la mappa salta subito alla posizione giusta (js/mappa.js). Sta in fondo per valere su tutto. */
-@media(prefers-reduced-motion:reduce){.tg::before,.tg button,.fav,.star,#vline button,.btn,.lnk,button.dirb{transition:none}}
+@media(prefers-reduced-motion:reduce){.dirs::before,.dirs .lab,.dirs .val,.tg::before,.tg button,.fav,.star,#vline button,.btn,.lnk,button.dirb{transition:none}}
+@media(prefers-reduced-motion:reduce){.star.pop svg{animation:none}.fav.nuova{animation-name:fadeSolo}.fresh{animation-name:fadeSolo}.cerca .pinw::after{animation:lampeggia 1.2s ease infinite;transform:none;opacity:.5}}
+@keyframes fadeSolo{from{opacity:0}}

@@ -28,10 +28,12 @@ let dir='E';try{const v=localStorage.getItem('s13-direzione');if(v==='E'||v==='C
 // Fermate preferite (per nome), salvate sul telefono.
 let prefs=[];try{prefs=JSON.parse(localStorage.getItem('s13-preferite')||'[]').filter(n=>STOPS.some(s=>s.name===n))}catch(e){}
 const salvaPrefs=()=>{try{localStorage.setItem('s13-preferite',JSON.stringify(prefs))}catch(e){}};
+let appena=null;   // fermata appena aggiunta ai preferiti: stella e capsula nuova si animano una volta
 
-function pick(i,fromGeo){sel=i;try{localStorage.setItem('s13-fermata',i)}catch(e){}
+function pick(i,fromGeo){const cambiata=sel!=null&&sel!==i;sel=i;try{localStorage.setItem('s13-fermata',i)}catch(e){}
   if(!fromGeo){manual++;geo=null}
-  lastKey='';tick();if(!fromGeo)vistaMappa(false);   // con la posizione la mappa si sposta da sola (locate)
+  // cambiando fermata la mappa si sposta verso la nuova (350 ms); con la posizione si sposta da sola (locate)
+  lastKey='';tick();if(!fromGeo)vistaMappa(cambiata?'fermata':false);
 }
 
 // --- Tu rispetto alla fermata scelta: distanza, percorso a piedi (entro 1 km), direzione in cui sei ---
@@ -76,10 +78,10 @@ function bigBlock(s,d,g,now){const t=T(),r=next3(s,d,g,now);
     V=w<=0?`<span class="bmin t">${cap(t.wait(0))}</span>`:w<60?`<span class="bmin">${w}<small>min</small></span>`:`<span class="bmin">${Math.floor(w/60)}<small>h</small>${String(w%60).padStart(2,'0')}</span>`}
   const big=`<div class="big"><div><span class="lab">${L}</span>${V}</div><div><span class="lab">${R}</span><span class="bat">${RV}</span></div></div>`;
   const nx=r.slice(1,3).map(x=>`<div class="cell edge"><span class="lab">${x.dom?cap(t.tomorrow):cap(t.wait(x.wait))}</span><span class="val">${hm(x.t)}</span></div>`).join('');
-  return big+(nx?`<div class="g2">${nx}</div>`:'')}
+  return big+(nx?`<div class="g2 nx">${nx}</div>`:'')}
 // Preferiti: capsule in cima al pannello, un tocco per passare da una fermata all'altra.
 function favsHTML(s){const t=T();if(!prefs.length)return '';
-  return `<div class="favs" role="group" aria-label="${t.favAria}">`+prefs.map(n=>`<button class="fav${n===s.name?' on':''}" type="button" data-fav="${esc(n)}" aria-pressed="${n===s.name}">${STELLA}${esc(corto(n))}</button>`).join('')+
+  return `<div class="favs" role="group" aria-label="${t.favAria}">`+prefs.map(n=>`<button class="fav${n===s.name?' on':''}${n===appena?' nuova':''}" type="button" data-fav="${esc(n)}" aria-pressed="${n===s.name}">${STELLA}${esc(corto(n))}</button>`).join('')+
     `<button class="fav add" type="button" id="favAdd" aria-label="${t.favNew}">＋</button></div>`}
 // Riquadro "a piedi": percorso vero se c'è, altrimenti linea d'aria (× 1,3 per le curve, 75 m al minuto).
 function walkHTML(r){const t=T();
@@ -89,11 +91,12 @@ function walkHTML(r){const t=T();
   const rt=r.route,min=rt?rt.min:Math.max(1,Math.ceil(r.d*1.3/75)),m=rt?rt.metri:r.d;
   return `<div class="g2"><div class="cell"><span class="lab"><i class="me"></i>${rt?t.walkOn:t.walkLab}</span><span class="val">${min} min</span></div><div class="cell"><span class="lab">${rt?t.roadLab:t.distLab}</span><span class="val">${distTxt(m)}</span></div></div>`}
 
+let prima={};   // ultimo pannello disegnato: per animare solo i cambiamenti veri
 function render(g,now){const t=T();
   $('grab').hidden=sel==null;$('mode').hidden=sel==null;   // senza fermata non servono
   if(sel==null){   // prima apertura: nessuna fermata ancora
     $('out').innerHTML=`<div class="pan first"><h2>${t.where}</h2>${geoMsg()}`+
-      (navigator.geolocation?`<button class="btn primary loc" id="useLoc" type="button">${PIN}${t.useLoc}</button>`:'')+
+      (navigator.geolocation?`<button class="btn primary loc${geo&&geo.stato==='wait'?' cerca':''}" id="useLoc" type="button"><span class="pinw">${PIN}</span>${t.useLoc}</button>`:'')+
       `<button class="lnk" id="fromList" type="button">${t.fromList}</button></div>`;
     $('more').innerHTML='';tend.chiudi();return}
   const s=STOPS[sel],day=dayLabel(g);let note='';
@@ -110,13 +113,20 @@ function render(g,now){const t=T();
   const eff=times(s,dir,g)===null?(dir==='E'?'C':'E'):dir;
   const fav=prefs.includes(s.name);
   $('out').innerHTML=`<div class="pan">${favsHTML(s)}<div class="pstop"><h2 title="${esc(s.name)}">${esc(s.name)}</h2>`+
-    `<button class="star" id="star" type="button" aria-pressed="${fav}" aria-label="${fav?t.favRemove:t.favAdd}">${STELLA}</button><button class="btn" id="chg" type="button">${t.change}</button></div>`+
+    `<button class="star${appena===s.name?' pop':''}" id="star" type="button" aria-pressed="${fav}" aria-label="${fav?t.favRemove:t.favAdd}">${STELLA}</button><button class="btn" id="chg" type="button">${t.change}</button></div>`+
     `<p class="sub">${esc(t.at(day,hm(now)))}</p>`+walkHTML(rispetto(s))+
     (note?`<p class="note">${note}</p>`:'')+
-    `<div class="g2" role="group" aria-label="${t.dirAria}">${dirBtn(s,'E',g,now,eff)}${dirBtn(s,'C',g,now,eff)}</div>`+
+    `<div class="g2 dirs" id="pdir" data-on="${eff}" role="group" aria-label="${t.dirAria}">${dirBtn(s,'E',g,now,eff)}${dirBtn(s,'C',g,now,eff)}</div>`+
     bigBlock(s,eff,g,now)+
     (miss.length?`<p class="few">${t.notePrefix}${miss.join('; ')}.</p>`:'')+
     `<div class="g2"><button class="lnk" id="allBtn" type="button">${t.allTimes}</button><button class="lnk" id="dayBtn" type="button">${t.otherDay}</button></div></div>`;
+  // Il riquadro scuro parte dalla direzione di prima e scivola sulla nuova (il pannello viene ridisegnato).
+  if(prima.sel===sel&&prima.eff&&prima.eff!==eff){const c=$('pdir');c.dataset.on=prima.eff;c.offsetWidth;c.dataset.on=eff}
+  // Numeri nuovi in dissolvenza solo se cambia fermata, direzione o la corsa in arrivo (non a ogni minuto).
+  const firma=`${sel}|${eff}|${$('out').querySelector('.bat')?.textContent||''}|${g.k}`;
+  if(prima.firma&&prima.firma!==firma)$('out').querySelectorAll('.big,.g2.nx').forEach(e=>e.classList.add('fresh'));
+  prima={sel,eff,firma};
+  if(appena){$('out').querySelector('.fav.nuova')?.scrollIntoView({block:'nearest',inline:'nearest'});appena=null}
   if(tend.aperto())renderTend(s,eff,g,now);
   $('more').innerHTML=`<div class="mode" style="margin-top:14px"><button class="btn" id="copy" type="button">${t.copy}</button><span id="copied" role="status"></span></div>`;
   $('copy').addEventListener('click',()=>{
@@ -130,7 +140,7 @@ function sceltaDir(e){const b=e.target.closest('button[data-dir]');if(!b)return 
 function altroGiorno(){if(!custom)$('other').click();$('mode').scrollIntoView({block:'center'})}
 $('out').addEventListener('click',e=>{if(sceltaDir(e))return;const b=e.target.closest('button');if(!b)return;
   if(b.dataset.fav){const i=STOPS.findIndex(s=>s.name===b.dataset.fav);if(i>=0&&i!==sel)pick(i)}
-  else if(b.id==='star'){const n=STOPS[sel].name;prefs=prefs.includes(n)?prefs.filter(x=>x!==n):[...prefs,n].slice(-8);salvaPrefs();lastKey='';tick();$('star').focus()}
+  else if(b.id==='star'){const n=STOPS[sel].name,via=prefs.includes(n);prefs=via?prefs.filter(x=>x!==n):[...prefs,n].slice(-8);appena=via?null:n;salvaPrefs();lastKey='';tick();$('star').focus({preventScroll:true})}
   else if(b.id==='chg'||b.id==='favAdd'||b.id==='fromList')cambia.apri();
   else if(b.id==='useLoc')locate(true);
   else if(b.id==='allBtn')tend.apri();
@@ -145,7 +155,7 @@ function hoursHTML(s,d,g,now){const t=T(),tt=times(s,d,g);
     return `<div class="hr ${cls}"><i>${String(h%24).padStart(2,'0')}</i><p>${xs.map(x=>`<span class="${x===nx?'nx':x<now?'gone':''}">${String(x%60).padStart(2,'0')}</span>`).join('')}</p></div>`}).join('')}
 function renderTend(s,eff,g,now){const t=T(),day=dayLabel(g);
   $('tendT').textContent=s.name;$('tsub').textContent=t.all(day);
-  $('tdir').setAttribute('aria-label',t.dirAria);$('tdir').innerHTML=dirBtn(s,'E',g,now,eff)+dirBtn(s,'C',g,now,eff);
+  $('tdir').setAttribute('aria-label',t.dirAria);$('tdir').dataset.on=eff;$('tdir').innerHTML=dirBtn(s,'E',g,now,eff)+dirBtn(s,'C',g,now,eff);
   const prima=$('hours').dataset.k!==`${sel}|${eff}|${g.k}`;$('hours').dataset.k=`${sel}|${eff}|${g.k}`;
   $('hours').innerHTML=hoursHTML(s,eff,g,now);
   // all'apertura (o cambiando fermata o direzione) gli orari partono dall'ora della prossima corsa
@@ -208,7 +218,8 @@ function geoMsg(){if(!geo)return '';const t=T();let txt='';
   else if(geo.stato==='far')txt=t.locFar(STOPS[geo.i].name,distTxt(geo.metri));
   else if(geo.stato==='denied')txt=t.locDenied;
   else if(geo.stato==='fail')txt=t.locFail;
-  return txt?`<p class="geo" role="status">${esc(txt)}</p>`:''}
+  // mentre aspetta la posizione, accanto alla scritta c'è il segnaposto con l'alone che pulsa
+  return txt?`<p class="geo${geo.stato==='wait'?' cerca':''}" role="status">${geo.stato==='wait'?`<span class="pinw">${PIN}</span>`:''}${esc(txt)}</p>`:''}
 // fromButton: premuto "Vicino a me" (mostra attesa ed errori); altrimenti è automatica e silenziosa se fallisce.
 function locate(fromButton){
   if(!navigator.geolocation)return;

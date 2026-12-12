@@ -62,8 +62,10 @@ function disegna(v){
 
 const curva=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;   // lenta-veloce-lenta, per lo spostamento
 
-// Mostra la fermata scelta e, se sei vicino, te e il percorso a piedi (punti in metri). anima=true solo la prima volta che arriva la posizione.
+// Mostra la fermata scelta e, se sei vicino, te e il percorso a piedi (punti in metri).
+// anima: true = è arrivata la posizione (500 ms); 'fermata' = hai cambiato fermata (350 ms); false = subito.
 export function mostraMappa({stop,user,route,anima}){
+  const cera=ultimo.user;
   ultimo={stop:stop&&stop.lat!=null?{name:stop.name,m:metri(stop.lat,stop.lon)}:null,user:user?metri(user.lat,user.lon):null,route:user&&route?route:null};
   let punti;
   if(ultimo.stop&&ultimo.user)punti=[ultimo.stop.m,ultimo.user,...(ultimo.route||[])];
@@ -72,8 +74,8 @@ export function mostraMappa({stop,user,route,anima}){
   const fine=inquadra(punti);
   cancelAnimationFrame(anim);
   if(!anima||!vista||pocoMoto.matches){disegna(fine);return}
-  const da={...vista},t0=performance.now(),dur=500;
-  ultimo.fade=t0;   // il pallino blu compare in dissolvenza (200 ms) mentre la mappa si sposta
+  const da={...vista},t0=performance.now(),dur=anima==='fermata'?350:500;
+  if(!cera)ultimo.fade=t0;   // il pallino blu, se compare ora, arriva in dissolvenza (200 ms) mentre la mappa si sposta
   const passo=now=>{const t=Math.min(1,(now-t0)/dur),k=curva(t);
     disegna({x:da.x+(fine.x-da.x)*k,y:da.y+(fine.y-da.y)*k,mpp:da.mpp+(fine.mpp-da.mpp)*k});
     if(t<1)anim=requestAnimationFrame(passo)};

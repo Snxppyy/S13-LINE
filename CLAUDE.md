@@ -99,7 +99,7 @@ Progetto deciso con Sosa nel sistema di design https://claude.ai/artifact/E2d4ek
 - **Tema**: `s13-tema` (senza scelta segue il telefono), applicato da `js/tema.js` in `<head>` di tutte le pagine per non avere lampi.
 - **Carattere**: quello del telefono (`--font` in `css/base.css`: SF Pro su iPhone, Roboto su Android). Il file di SF Pro non va mai messo nel sito (licenza Apple).
 - **Allineamento dei riquadri**: etichetta piccola sopra, valore grande sotto, tutto a sinistra, griglia a due colonne.
-- **Animazioni** (poche, apposta): pulsanti che si abbassano appena (160 ms), cerchio degli interruttori (200 ms), mappa che si sposta una volta quando arriva la posizione (500 ms) con il pallino blu in dissolvenza, fogli che salgono (400 ms) e scendono (250 ms). Niente animazioni sui minuti che cambiano. Con "riduci movimento" restano solo le dissolvenze.
+- **Animazioni** (poche, apposta): pulsanti che si abbassano appena (160 ms), cerchio degli interruttori (200 ms), riquadro scuro che scivola tra le due direzioni (200 ms), numeri in dissolvenza solo quando cambiano fermata, direzione o corsa in arrivo (150 ms, mai a ogni minuto), alone che pulsa sul segnaposto mentre si cerca la posizione, mappa che scorre verso la nuova fermata quando la cambi (350 ms), stella che si riempie con un piccolo rimbalzo e capsula nuova che entra (solo quando aggiungi un preferito), mappa che si sposta una volta quando arriva la posizione (500 ms) con il pallino blu in dissolvenza, fogli che salgono (400 ms) e scendono (250 ms). Niente animazioni sui minuti che cambiano. Con "riduci movimento" restano solo le dissolvenze.
 
 ## Regole fisse
 
