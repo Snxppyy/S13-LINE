@@ -209,9 +209,19 @@ button.dirb:focus-visible,.lnk:focus-visible{outline:3px solid var(--blue);outli
 .star.pop svg{animation:rimbalzo 240ms var(--ease-out)}
 @keyframes entra{from{opacity:0;transform:scale(.95)}}
 .fav.nuova{animation:entra 200ms var(--ease-out)}
+/* Barre "Aggiorna" e "Installa": quando compaiono scendono piano invece di apparire di colpo (250 ms). */
+.bar{transition:opacity 250ms var(--ease-out),transform 250ms var(--ease-out)}
+@starting-style{.bar{opacity:0;transform:translateY(-8px)}}
+/* "Copia gli orari" → "Copiato ✓": la scritta cambia con una breve dissolvenza sfocata (100 + 100 ms). */
+.cpl{display:inline-block;transition:opacity 100ms ease,filter 100ms ease}
+.cpl.via{opacity:0;filter:blur(2px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Cambio di tema: dissolvenza tra i colori vecchi e quelli nuovi. */
+::view-transition-old(root),::view-transition-new(root){animation-duration:250ms;animation-timing-function:ease}
 button.dirb[aria-pressed=true]:active{transform:none}   /* il riquadro scuro sta dietro: premuto non si rimpicciolisce */
 /* Riduci movimento (impostazione del telefono): niente scorrimenti né pressioni animate; i fogli compaiono in dissolvenza
    (js/foglio.js) e la mappa salta subito alla posizione giusta (js/mappa.js). Sta in fondo per valere su tutto. */
+@media(prefers-reduced-motion:reduce){.bar{transition:opacity 250ms ease}}
 @media(prefers-reduced-motion:reduce){.dirs::before,.dirs .lab,.dirs .val,.tg::before,.tg button,.fav,.star,#vline button,.btn,.lnk,button.dirb{transition:none}}
 @media(prefers-reduced-motion:reduce){.star.pop svg{animation:none}.fav.nuova{animation-name:fadeSolo}.fresh{animation-name:fadeSolo}.cerca .pinw::after{animation:lampeggia 1.2s ease infinite;transform:none;opacity:.5}}
 @keyframes fadeSolo{from{opacity:0}}

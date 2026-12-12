@@ -128,11 +128,15 @@ function render(g,now){const t=T();
   prima={sel,eff,firma};
   if(appena){$('out').querySelector('.fav.nuova')?.scrollIntoView({block:'nearest',inline:'nearest'});appena=null}
   if(tend.aperto())renderTend(s,eff,g,now);
-  $('more').innerHTML=`<div class="mode" style="margin-top:14px"><button class="btn" id="copy" type="button">${t.copy}</button><span id="copied" role="status"></span></div>`;
+  $('more').innerHTML=`<div class="mode" style="margin-top:14px"><button class="btn cp" id="copy" type="button"><span class="cpl">${t.copy}</span></button><span id="copied" role="status"></span></div>`;
   $('copy').addEventListener('click',()=>{
     const line=d=>{const r=next3(s,d,g,now);if(!r)return '';return `→ ${d==='E'?'Ecotekne':'City Terminal'}: `+r.map(x=>`${hm(x.t)} (${fmtWait(x.wait)})${x.dom?` (${t.tomorrow})`:''}`).join(' · ')};
     const txt=[`${s.name} · ${t.at(day,hm(now))}`,line('E'),line('C')].filter(Boolean).join('\n');
-    navigator.clipboard.writeText(txt).then(()=>$('copied').textContent=t.copied,()=>$('copied').textContent=t.copyFail);
+    // Riuscita: la scritta del pulsante diventa "Copiato ✓" con una dissolvenza e dopo poco torna com'era.
+    // Il messaggio per i lettori di schermo resta in #copied (nascosto alla vista).
+    const scritta=(testo)=>{const l=$('copy')?.querySelector('.cpl');if(!l)return;l.classList.add('via');setTimeout(()=>{l.textContent=testo;l.classList.remove('via')},100)};
+    navigator.clipboard.writeText(txt).then(()=>{$('copied').textContent=t.copied;$('copied').classList.add('sr');scritta(t.copiedBtn);setTimeout(()=>scritta(t.copy),1800)},
+      ()=>{$('copied').classList.remove('sr');$('copied').textContent=t.copyFail});
   });
 }
 function sceltaDir(e){const b=e.target.closest('button[data-dir]');if(!b)return false;
@@ -161,7 +165,16 @@ function renderTend(s,eff,g,now){const t=T(),day=dayLabel(g);
   // all'apertura (o cambiando fermata o direzione) gli orari partono dall'ora della prossima corsa
   if(prima){const r=$('hours').querySelector('.nx')?.closest('.hr')||$('hours').querySelector('.now');$('hours').scrollTop=r?r.offsetTop-$('hours').offsetTop-6:0}}
 const tend=creaFoglio({el:'tend',dim:'tdim',cima:'ttop',chiudi:'tclose',titolo:'tendT',maniglia:'grab',
-  quandoApre:()=>{$('hours').dataset.k='';lastKey='';tick()}});
+  quandoApre:()=>{$('hours').dataset.k='';lastKey='';tick();manigliaVista()}});
+// Suggerimento, una volta sola: alla prima apertura il pannello sale di poco e torna giù, per far capire
+// che la maniglia si tira su. Non parte se tocchi lo schermo prima, se hai già aperto la tendina o con "riduci movimento".
+const manigliaVista=()=>{try{localStorage.setItem('s13-maniglia','1')}catch(e){}};
+function suggerimento(){let visto=true;try{visto=localStorage.getItem('s13-maniglia')==='1'}catch(e){}
+  if(visto||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  let toccato=false;addEventListener('pointerdown',()=>{toccato=true},{once:true});
+  setTimeout(()=>{if(toccato||sel==null||tend.aperto()||cambia.aperto()||scrollY>40)return;
+    document.querySelector('.sheet').animate([{transform:'translateY(0)'},{transform:'translateY(-18px)',offset:.4},{transform:'translateY(0)'}],
+      {duration:700,easing:'cubic-bezier(0.77, 0, 0.175, 1)'});manigliaVista()},1400)}
 $('tdir').addEventListener('click',sceltaDir);
 $('tday').addEventListener('click',()=>{tend.chiudi();altroGiorno()});
 
@@ -205,7 +218,12 @@ const scuroTel=matchMedia('(prefers-color-scheme: dark)');
 function temaAttuale(){let v=null;try{v=localStorage.getItem('s13-tema')}catch(e){}return v==='light'||v==='dark'?v:(scuroTel.matches?'dark':'light')}
 function showTema(){const v=temaAttuale();$('themeTg').dataset.on=v==='dark'?'2':'1';$('themeTg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tema===v))}
 $('themeTg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  try{localStorage.setItem('s13-tema',b.dataset.tema)}catch(e){}document.documentElement.style.colorScheme=b.dataset.tema;showTema()});
+  try{localStorage.setItem('s13-tema',b.dataset.tema)}catch(e){}
+  // I colori sfumano dal vecchio tema al nuovo (250 ms) dove il browser lo permette; altrimenti cambiano subito.
+  const cambiaTema=()=>{document.documentElement.style.colorScheme=temaAttuale();showTema()};   // sempre l'ultima scelta salvata, anche con tocchi rapidi
+  if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const vt=document.startViewTransition(cambiaTema);vt.ready.catch(()=>{});vt.finished.catch(()=>{})}   // toccando due volte di fila la prima sfumatura si salta: va bene così
+  else cambiaTema()});
 scuroTel.addEventListener('change',showTema);showTema();
 initMappa();
 applyLang();setInterval(tick,1000);
@@ -243,3 +261,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=D
   lastKey='';tick();if(hiddenAt&&Date.now()-hiddenAt>=5*60*1000)locate(false)});
 
 initPwa(applyLang);
+suggerimento();
