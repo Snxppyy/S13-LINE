@@ -112,6 +112,8 @@ function render(g,now){const t=T();
   // Se alla fermata il filobus passa in una sola direzione, si usa quella.
   const eff=times(s,dir,g)===null?(dir==='E'?'C':'E'):dir;
   const fav=prefs.includes(s.name);
+  // La fila dei preferiti resta dove l'avevi fatta scorrere, anche se il pannello viene ridisegnato.
+  const scorsi=$('out').querySelector('.favs')?.scrollLeft||0;
   $('out').innerHTML=`<div class="pan">${favsHTML(s)}<div class="pstop"><h2 title="${esc(s.name)}">${esc(s.name)}</h2>`+
     `<button class="star${appena===s.name?' pop':''}" id="star" type="button" aria-pressed="${fav}" aria-label="${fav?t.favRemove:t.favAdd}">${STELLA}</button><button class="btn" id="chg" type="button">${t.change}</button></div>`+
     `<p class="sub">${esc(t.at(day,hm(now)))}</p>`+walkHTML(rispetto(s))+
@@ -120,6 +122,7 @@ function render(g,now){const t=T();
     bigBlock(s,eff,g,now)+
     (miss.length?`<p class="few">${t.notePrefix}${miss.join('; ')}.</p>`:'')+
     `<div class="g2"><button class="lnk" id="allBtn" type="button">${t.allTimes}</button><button class="lnk" id="dayBtn" type="button">${t.otherDay}</button></div></div>`;
+  const fila=$('out').querySelector('.favs');if(fila)fila.scrollLeft=scorsi;
   // Il riquadro scuro parte dalla direzione di prima e scivola sulla nuova (il pannello viene ridisegnato).
   if(prima.sel===sel&&prima.eff&&prima.eff!==eff){const c=$('pdir');c.dataset.on=prima.eff;c.offsetWidth;c.dataset.on=eff}
   // Numeri nuovi in dissolvenza solo se cambia fermata, direzione o la corsa in arrivo (non a ogni minuto).
