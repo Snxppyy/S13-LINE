@@ -4,3 +4,5 @@ orari/
 .DS_Store
 # Impostazioni locali di Claude (anteprima sul Mac)
 .claude/
+# Dati grezzi di OpenStreetMap (grandi): si rigenerano con strumenti/scarica_strade.py
+dati/osm-grezzo.json

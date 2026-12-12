@@ -17,26 +17,27 @@ Contesto del progetto, decisioni, storia e obiettivi: @CONTESTO.md
 ## File
 
 - `index.html`: struttura della pagina principale (si modifica direttamente). Stile in `css/`, codice in `js/` (moduli ES).
-- `css/base.css`: carattere Figtree e colori (chiaro/scuro), comune a tutte le pagine. `css/app.css`: stile dell'app. `css/privacy.css`: stile della Privacy.
-- `js/app.js`: interfaccia (ricerca, linea, tabelloni, giorno/ora, copia). `js/calcolo.js`: lettura orari, tipi di giorno, festivi nazionali (`FIXED`, Pasquetta), prossime 3 corse, ricerca fermate. `js/testi.js`: testi IT/EN (`L`) e lingua scelta. `js/pwa.js`: service worker, "Aggiorna", installazione, stato rete. `js/privacy.js`: pulsante IT/EN della Privacy.
+- `css/base.css`: carattere (quello del telefono: SF Pro su iPhone, Roboto su Android) e colori (chiaro/scuro), comune a tutte le pagine. `css/app.css`: stile dell'app. `css/privacy.css`: stile della Privacy.
+- `js/app.js`: interfaccia (pannello della fermata con direzione e minuti, preferiti, "Cambia fermata" con ricerca e linea, tendina, posizione, giorno/ora, copia). `js/calcolo.js`: lettura orari, tipi di giorno, festivi nazionali (`FIXED`, Pasquetta), prossime 3 corse, ricerca fermate. `js/testi.js`: testi IT/EN (`L`) e lingua scelta. `js/pwa.js`: service worker, "Aggiorna", installazione, stato rete. `js/tema.js`: tema chiaro/scuro scelto a mano, caricato in `<head>` di tutte le pagine. `js/mappa.js`: mappa di sfondo. `js/piedi.js`: percorso a piedi fino alla fermata. `js/foglio.js`: fogli che salgono dal basso (tendina con tutti gli orari, "Cambia fermata"). `js/privacy.js`: pulsante IT/EN della Privacy.
 - `js/linee/s13-fermate.js`: elenco fermate `STOPS` (nome mostrato, nome verso Ecotekne, nome verso City Terminal, alias di ricerca, latitudine, longitudine) e giorni senza servizio `NO_SERVICE`. Si modifica a mano.
 - `js/linee/s13-orari.js` e `sw.js` sono **generati** da `build.py`: non modificarli a mano.
 - Altre linee in futuro: un `dati/orari_XX.txt` e due file `js/linee/xx-fermate.js` / `xx-orari.js` per linea.
 - `orari/`: i 4 PDF ufficiali SGM della S13 (S13a = verso Ecotekne, S13r = verso City Terminal; Feriale e Festivo). **Restano solo sul Mac**: sono esclusi da GitHub con `.gitignore` (deciso da Sosa l'11/12/2026), perché tutto ciò che è nel repository finisce online.
 - `dati/orari_S13.txt`: tutte le corse, **una riga per corsa** (codice SGM, giorni, un orario per fermata). È **generato** da `estrai_pdf.py`: non modificarlo a mano.
 - `strumenti/estrai_pdf.py`: legge i PDF in `orari/` e scrive `dati/orari_S13.txt`.
-- `strumenti/build.py`: genera `js/linee/s13-orari.js` e `sw.js`. `strumenti/sw.tpl.js`: modello del service worker.
-- `privacy.html`, `manifest.webmanifest`, `icons/`, `fonts/`: modificati direttamente.
+- `strumenti/build.py`: genera `js/linee/s13-orari.js` e `sw.js`.
+- `strumenti/scarica_strade.py`: scarica le strade da OpenStreetMap (solo con `--aggiorna`, altrimenti riusa `dati/osm-grezzo.json`) e genera `js/mappa/lecce-strade.js`. Non modificare a mano quel file. `strumenti/sw.tpl.js`: modello del service worker.
+- `privacy.html`, `manifest.webmanifest`, `icons/`: modificati direttamente.
 
 ## Rigenerare il sito
 
-Dopo ogni modifica a qualsiasi file del sito (anche CSS, JS, `privacy.html`, icone o font), dalla cartella del progetto:
+Dopo ogni modifica a qualsiasi file del sito (anche CSS, JS, `privacy.html` o icone), dalla cartella del progetto:
 
 ```bash
 python3 strumenti/build.py
 ```
 
-Lo script mette gli orari in `js/linee/s13-orari.js` e scrive `sw.js` con l'elenco dei file da salvare offline (preso da solo da `index.html`, `privacy.html`, `manifest.webmanifest` e dalle cartelle `css/`, `js/`, `fonts/`, `icons/`: un file nuovo lì dentro è incluso in automatico; se crei una cartella nuova, aggiungila a `OFFLINE` in `build.py`). La versione della cache dipende dall'impronta dei file: se un file cambia, cambia la versione e sui telefoni compare "Aggiorna".
+Lo script mette gli orari in `js/linee/s13-orari.js` e scrive `sw.js` con l'elenco dei file da salvare offline (preso da solo da `index.html`, `privacy.html`, `manifest.webmanifest` e dalle cartelle `css/`, `js/`, `icons/`: un file nuovo lì dentro è incluso in automatico; se crei una cartella nuova, aggiungila a `OFFLINE` in `build.py`). La versione della cache dipende dall'impronta dei file: se un file cambia, cambia la versione e sui telefoni compare "Aggiorna".
 
 Controllo dopo modifiche al codice: tutte le corse/fermate devono dare gli stessi risultati di prima (si può importare `js/calcolo.js` da Node, che non tocca la pagina) e la pagina non deve avere errori in console. I moduli ES non funzionano aprendo il file con doppio clic: serve l'anteprima qui sotto.
 
@@ -75,8 +76,30 @@ Se nei dati qualcosa non è chiaro o sembra un errore (es. un simbolo nuovo nei 
 - **Fermate Ecotekne verso Ecotekne**: l'app mostra solo Ecotekne-Campus (fermata di arrivo; per tornare in città si usa Economia o Fiorini). Economia, Isufi, Ingegneria e Fiorini mostrano solo le corse verso City Terminal.
 - **Ecotekne-Isufi**: verso City Terminal il filobus non ci ferma (non è nei PDF); l'app mostra gli orari della vicina Ecotekne-Ingegneria.
 
-- **Posizione ("Vicino a me")**: all'apertura, e tornando sull'app dopo almeno 5 minuti, l'app legge la posizione e apre la fermata più vicina se è entro **1 km** (`VICINO_M` in `js/app.js`); più lontano resta l'ultima fermata con un avviso. Se il permesso è negato, all'apertura non compare nessun messaggio. Una scelta fatta a mano mentre si aspetta il GPS non viene sovrascritta. La posizione non viene mai salvata né inviata (deciso da Sosa l'11/12/2026).
+- **Posizione**: all'apertura, e tornando sull'app dopo almeno 5 minuti, l'app legge la posizione e apre la fermata più vicina se è entro **1 km** (`VICINO_M` in `js/app.js`); più lontano resta l'ultima fermata con un avviso. Se il permesso è negato, all'apertura non compare nessun messaggio. Una scelta fatta a mano mentre si aspetta il GPS non viene sovrascritta. La posizione non viene mai salvata né inviata (deciso da Sosa l'11/12/2026): l'ultima resta solo in memoria finché l'app è aperta, per minuti a piedi e distanze.
 - **Coordinate delle fermate**: dai dati GTFS ufficiali SGM pubblicati dal Comune di Lecce (http://dati.comune.lecce.it/trasporti/gtfs/google_transit.zip, licenza CC BY 4.0, citata nella pagina Privacy; versione di luglio 2025). Per le fermate presenti nelle due direzioni si usa il punto medio tra i due pali, altrimenti il palo della direzione mostrata. **Ecotekne-Campus non è nei dati 2025**: la sua posizione l'ha indicata Sosa l'11/12/2026 (tra l'Ospedale e il palo di Economia verso Ecotekne, coerente con l'ordine dei PDF). Una fermata con coordinate `null` è esclusa dalla ricerca della fermata più vicina. Una fermata nuova va aggiunta con le coordinate (dal GTFS aggiornato, o chiedendole a Sosa): non inventarle.
+
+## Skill approvate
+
+- **Skill di Emil Kowalski** (plugin `emil@emilkowalski`, installato l'11/12/2026 da github.com/emilkowalski/skills): approvate da Sosa per la grafica, le animazioni e la rifinitura dell'app. Usale quando lavori sull'aspetto, in particolare:
+  - `emil:mobile-native`: PWA che sembra un'app nativa sul telefono;
+  - `emil:emil-design-eng` e `emil:apple-design`: rifinitura dell'interfaccia;
+  - `emil:animate`, `emil:review-animations`, `emil:find-animation-opportunities`, `emil:remove-animations`: animazioni;
+  - `emil:fix-layout-shift`: contenuti che "saltano" durante il caricamento;
+  - `emil:break-ui`: prove con nomi e dati lunghi o insoliti.
+- Valgono sempre le "Regole fisse" qui sotto: se una skill consiglia librerie o servizi esterni (es. motion, sonner, React), **non usarli**. Applica l'idea con CSS e JS scritti nel progetto. Le skill per React Native, Expo e Swift (`animate-expo`, `write-swift`, `ask-sonner`) non riguardano questo progetto.
+
+## Schermata principale (rifatta il 12/12/2026)
+
+Progetto deciso con Sosa nel sistema di design https://claude.ai/artifact/E2d4ektHeeBzbJXJsWY4GU (versione B con mappa) e costruito in 7 passi. Com'è fatta:
+- **In alto**: mappa di sfondo (`js/mappa.js`) con le strade OpenStreetMap salvate in `js/mappa/lecce-strade.js` (generato da `strumenti/scarica_strade.py`; ODbL, citata sulla mappa e in Privacy; il percorso rosso della linea è calcolato sulle strade tra le fermate, approssimato; dati grezzi in `dati/osm-grezzo.json`, escluso da GitHub). Sopra: marchio S13, ora, interruttori lingua (bandiere) e tema (sole/luna).
+- **Pannello**: preferiti (capsule, `s13-preferite`), nome della fermata con stella e "Cambia", minuti a piedi e metri di strada (entro 1 km: `js/piedi.js` calcola sul telefono il percorso più breve su strade e passaggi pedonali, 75 m al minuto, tangenziale esclusa; se non lo trova usa la linea d'aria con "circa"), oltre 1 km "Sei a X km" e capsula sulla mappa, direzione con l'attesa nei due bottoni (`s13-direzione`), minuti grandi, due corse dopo, "Tutti gli orari" e "Altro giorno".
+- **Fogli** (`js/foglio.js`): tendina con tutti gli orari raggruppati per ora (si tira su dalla maniglia) e "Cambia fermata" con ricerca, pulsante della posizione e linea in verticale con la distanza da te. Seguono il dito, si chiudono tirando giù, toccando la mappa o con Esc.
+- **Prima apertura** (nessuna fermata salvata): "Dove ti trovi?" con "Usa la mia posizione" e "Scegli dalla lista".
+- **Tema**: `s13-tema` (senza scelta segue il telefono), applicato da `js/tema.js` in `<head>` di tutte le pagine per non avere lampi.
+- **Carattere**: quello del telefono (`--font` in `css/base.css`: SF Pro su iPhone, Roboto su Android). Il file di SF Pro non va mai messo nel sito (licenza Apple).
+- **Allineamento dei riquadri**: etichetta piccola sopra, valore grande sotto, tutto a sinistra, griglia a due colonne.
+- **Animazioni** (poche, apposta): pulsanti che si abbassano appena (160 ms), cerchio degli interruttori (200 ms), mappa che si sposta una volta quando arriva la posizione (500 ms) con il pallino blu in dissolvenza, fogli che salgono (400 ms) e scendono (250 ms). Niente animazioni sui minuti che cambiano. Con "riduci movimento" restano solo le dissolvenze.
 
 ## Regole fisse
 

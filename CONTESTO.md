@@ -27,18 +27,19 @@ Caso di prova usato per verificare che i calcoli siano giusti: **Porta Napoli, g
 
 ## Cosa fa oggi l'app
 
-- Casella "Dove ti trovi?" che capisce anche nomi abbreviati o scritti male (es. "porta bapoli", "foro boario", "economia").
-- Schema della linea con le fermate da toccare.
-- **Fermata più vicina**: all'apertura legge la posizione del telefono e mostra la fermata S13 più vicina (entro 1 km), con il pulsante "📍 Vicino a me" per rifarlo a mano. La posizione resta sul telefono.
-- Ora di Lecce e prossime 3 corse per direzione, con "tra X min"; se oggi non bastano, completa con quelle di domani.
-- Scelta di un altro giorno o di un'altra ora, elenco di tutti gli orari del giorno, pulsante per copiare il risultato.
-- Si ricorda l'ultima fermata scelta.
+- **Mappa in alto** con le strade di Lecce, la linea S13 e le fermate; se sei vicino (entro 1 km) ci sei anche tu, come pallino blu, con il percorso a piedi fino alla fermata.
+- **Fermata più vicina**: all'apertura legge la posizione del telefono e apre la fermata S13 più vicina (entro 1 km). La posizione resta sul telefono.
+- **Pannello della fermata**: minuti a piedi e metri di strada, direzione scelta (verso Ecotekne o City Terminal, con l'attesa di entrambe nei due bottoni), tra quanti minuti passa il prossimo filobus, a che ora, e le due corse dopo; se oggi non bastano, completa con quelle di domani.
+- **Fermate preferite** con la stella, da cambiare con un tocco.
+- **"Cambia fermata"**: ricerca che capisce anche nomi abbreviati o scritti male (es. "porta bapoli"), linea in verticale con la distanza da te.
+- **Tutti gli orari del giorno** in una tendina da tirare su, raggruppati per ora come ai cartelli delle fermate.
+- Scelta di un altro giorno o di un'altra ora, pulsante per copiare il risultato.
 - Orari ufficiali SGM 2026/27 per quattro tipi di giorno: lunedì-giovedì, venerdì, sabato, domenica e festivi. Riconosce da sola i festivi nazionali (es. Natale, Pasquetta) e usa l'orario della domenica.
 - Avvisi per venerdì, sabato, domenica e festivi; in fondo alla pagina cita la fonte (sito SGM).
-- È una PWA: si installa sulla schermata Home, funziona offline e, quando esce una versione nuova, mostra il pulsante "Aggiorna".
-- Pagina Privacy: l'app non raccoglie dati, nessun tracking, nessun servizio di terze parti (anche il carattere Figtree è incluso nel sito).
+- È una PWA: si installa sulla schermata Home, funziona offline (mappa compresa) e, quando esce una versione nuova, mostra il pulsante "Aggiorna".
+- Pagina Privacy: l'app non raccoglie dati, nessun tracking, nessun servizio di terze parti (carattere del telefono, mappa salvata nel sito).
 - Icona rossa con la scritta "S13", senza loghi dell'azienda di trasporto.
-- Italiano e inglese: la lingua parte da quella del telefono e si cambia con il pulsante IT/EN, che l'app ricorda. Anche la pagina Privacy è nelle due lingue.
+- Italiano e inglese (interruttore con le bandiere) e tema chiaro o scuro (sole e luna); l'app ricorda le scelte. Anche la pagina Privacy è nelle due lingue.
 
 ## Decisioni prese (11/12/2026)
 
@@ -62,6 +63,8 @@ Caso di prova usato per verificare che i calcoli siano giusti: **Porta Napoli, g
   - Sosa ha scaricato i 4 PDF ufficiali SGM 2026/27 (cartella `orari/`). Confrontandoli si è scoperto che l'app sbagliava venerdì, sabato e domenica e che al ritorno mancavano 7 corse al giorno (quelle che partono da Economia). Gli orari ora vengono letti direttamente dai PDF (`sorgenti/estrai_pdf.py`) e l'app usa i quattro tipi di giorno.
   - riordinati file e codice come un progetto professionale: stile in `css/`, codice in `js/` diviso per argomento, dati delle linee in `js/linee/` e `dati/`, script in `strumenti/` (prima `sorgenti/`). Il sito si rigenera con `python3 strumenti/build.py`. Corretto l'errore "undefined" nei titoli di "Tutti gli orari". L'app per chi la usa è rimasta identica.
   - nuova funzione "fermata più vicina" con la posizione del telefono. Coordinate delle fermate prese dai dati GTFS ufficiali SGM del Comune di Lecce (CC BY 4.0); Ecotekne-Campus, fermata nuova del 2026/27 assente da quei dati, l'ha indicata Sosa. Aggiornata la pagina Privacy.
+
+- **12/12/2026**: progettata con Sosa una nuova schermata nel sistema di design (versione B con mappa: una direzione alla volta, mappa di dove sei, strade OpenStreetMap salvate nel sito, carattere del telefono, preferiti) e costruita nell'app in 7 passi.
 
 ## Obiettivi
 

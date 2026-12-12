@@ -1,6 +1,5 @@
-/* S13 LINE: base comune a tutte le pagine (carattere Figtree e colori, chiaro e scuro). */
-@font-face{font-family:Figtree;font-style:normal;font-weight:300 900;font-display:swap;src:url(../fonts/figtree-latin.woff2) format('woff2')}
+/* S13 LINE: base comune a tutte le pagine (carattere e colori, chiaro e scuro). */
 /* VOICE: a stop's departure board, quick and clear, read at a glance on a phone.
    IDEA: the S13 line diagram: tap the stop where you stand, the board answers.
-   COLOUR and TYPE: white / night #0e1116; line red #e6261f, Ecotekne blue #0a5cff, City Terminal amber #ffb400; Figtree 800 + Figtree. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#10131a,#eef1f6);--mute:light-dark(#5b6270,#9aa3b2);--soft:light-dark(#f2f4f7,#181c24);--rule:light-dark(#dde1e7,#2a303b);--red:#e6261f;--blue:light-dark(#0a5cff,#4d8bff);--amber:#ffb400}
+   COLOUR and TYPE: white / night #0e1116; line red #e6261f, Ecotekne blue #0a5cff, City Terminal amber #ffb400; the phone's own font (SF Pro on iPhone, Roboto on Android), chosen by Sosa on 12/12/2026. */
+:root{color-scheme:light dark;--font:-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,sans-serif;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#10131a,#eef1f6);--mute:light-dark(#5b6270,#9aa3b2);--soft:light-dark(#f2f4f7,#181c24);--rule:light-dark(#dde1e7,#2a303b);--red:#e6261f;--blue:light-dark(#0a5cff,#4d8bff);--amber:#ffb400}

@@ -1,5 +1,5 @@
 /* S13 LINE: stile della pagina Privacy. Colori e carattere stanno in base.css. */
-body{margin:0;font:17px/1.6 Figtree,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+body{margin:0;font:17px/1.6 var(--font);background:var(--bg);color:var(--ink)}
 main{max-width:680px;margin:0 auto;padding:28px 18px 48px}
 h1{font-size:30px;line-height:1.1;margin:0 0 6px}
 h2{font-size:19px;margin:26px 0 4px}

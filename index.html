@@ -13,30 +13,30 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="S13 LINE">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="preload" href="fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script src="js/tema.js"></script>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/app.css">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
+<div class="map" id="map" aria-hidden="true"><svg id="mapBase" preserveAspectRatio="none"></svg><svg id="mapOv"></svg><span class="away" id="away" hidden></span><span class="osm">© OpenStreetMap</span></div>
 <div class="wrap">
 <header>
-  <div class="brand"><div class="badge" aria-hidden="true">S13</div><div><h1>S13 LINE</h1><div class="sub" data-t="sub">Filobus S13 Lecce · City Terminal (Foro Boario) ↔ Ecotekne</div></div></div>
-  <div class="clock"><button class="btn lang" id="lang" type="button" lang="en" aria-label="Switch to English">EN</button><b id="clk">--:--</b><div id="day">ora di Lecce</div></div>
+  <h1 class="brand"><span class="badge">S13</span><span class="bname">LINE</span></h1>
+  <b class="clk" id="clk">--:--</b>
+  <div class="tgs">
+    <div class="tg" id="langTg" data-on="1" role="group" aria-label="Lingua" data-ta="langAria"><button type="button" data-lang="it" aria-pressed="true" aria-label="Italiano" lang="it"><span class="flag"><svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#ffffff"/><rect x="20" width="10" height="20" fill="#ce2b37"/></svg></span></button><button type="button" data-lang="en" aria-pressed="false" aria-label="English" lang="en"><span class="flag"><svg viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" fill="#012169"/><path d="M0 0L60 60M60 0L0 60" stroke="#ffffff" stroke-width="10"/><path d="M30 0V60M0 30H60" stroke="#ffffff" stroke-width="18"/><path d="M30 0V60M0 30H60" stroke="#c8102e" stroke-width="9"/></svg></span></button></div>
+    <div class="tg" id="themeTg" data-on="1" role="group" aria-label="Tema" data-ta="themeAria"><button type="button" data-tema="light" aria-pressed="true" aria-label="Tema chiaro" data-ta="lightAria"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ico"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button><button type="button" data-tema="dark" aria-pressed="false" aria-label="Tema scuro" data-ta="darkAria"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ico" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
+  </div>
 </header>
+<div class="sheet">
+<button class="grab" id="grab" type="button" aria-label="Tutti gli orari" data-ta="allTimes" hidden><span></span></button>
 
 <div id="update" class="bar hide" role="status"><p data-t="update">È disponibile una versione aggiornata degli orari.</p><button class="btn primary" id="reload" type="button" data-t="reload">Aggiorna</button></div>
-<div id="install" class="bar hide"><p id="installTxt" data-t="install">Aggiungi l'app alla schermata Home: si apre come un'app e funziona anche senza internet.</p><button class="btn primary" id="installBtn" type="button" data-t="installBtn">Installa</button><button class="btn" id="installNo" type="button" data-t="installNo">Non ora</button></div>
 
-<div class="find">
-  <div class="findHead"><label for="q" data-t="where">Dove ti trovi?</label><button class="btn near" id="near" type="button" data-t="nearBtn">📍 Vicino a me</button></div>
-  <input id="q" type="search" autocomplete="off" placeholder="Scrivi la fermata, es. porta napoli, foro boario, economia" data-tp="ph" role="combobox" aria-controls="sug" aria-expanded="false">
-  <ul id="sug" role="listbox"></ul>
-</div>
+<section id="out"></section>
 
-<nav class="line" aria-label="Fermate della linea S13" data-ta="lineAria"><ol id="line"></ol></nav>
-
-<div class="mode">
+<div class="mode" id="mode">
   <span id="modeTxt">Orari calcolati sull'ora attuale.</span>
   <button class="btn" id="other" type="button" data-t="other">Scegli un altro giorno o ora</button>
   <span id="custom" class="hide">
@@ -46,10 +46,33 @@
   </span>
 </div>
 
-<section id="out"></section>
+<section id="more"></section>
+
+<div id="install" class="bar hide"><p id="installTxt" data-t="install">Aggiungi l'app alla schermata Home: si apre come un'app e funziona anche senza internet.</p><button class="btn primary" id="installBtn" type="button" data-t="installBtn">Installa</button><button class="btn" id="installNo" type="button" data-t="installNo">Non ora</button></div>
 
 <p class="foot"><span data-t="foot1">Orari ufficiali 2026/27 (fonte: sito SGM): lunedì-giovedì, venerdì, sabato, domenica e festivi. Nei festivi vale l'orario della domenica; il 26 agosto (Sant'Oronzo) la S13 non passa.</span><br>
 <span data-t="foot2">App non ufficiale, non collegata all'azienda di trasporto: controlla sempre gli avvisi alle fermate.</span> · <a href="privacy.html">Privacy</a> · <span id="net" class="pill">Pronta anche offline</span></p>
 </div>
+</div>
+<div class="tdim" id="tdim" hidden></div>
+<section class="tend" id="tend" role="dialog" aria-modal="true" aria-labelledby="tendT" hidden>
+  <div class="ttop" id="ttop">
+    <div class="tgrab" aria-hidden="true"><span></span></div>
+    <div class="thead"><h2 id="tendT" tabindex="-1"></h2><button class="btn" id="tclose" type="button" data-t="close">Chiudi</button></div>
+    <p class="sub" id="tsub"></p>
+  </div>
+  <div class="g2" id="tdir" role="group"></div>
+  <div class="hours" id="hours"></div>
+  <button class="lnk" id="tday" type="button" data-t="otherDayTime">Altro giorno o ora</button>
+</section>
+<div class="tdim" id="cdim" hidden></div>
+<section class="tend cam" id="cam" role="dialog" aria-modal="true" aria-labelledby="camT" hidden>
+  <div class="ttop" id="camTop">
+    <div class="tgrab" aria-hidden="true"><span></span></div>
+    <div class="thead"><h2 id="camT" tabindex="-1" data-t="changeTitle">Cambia fermata</h2><button class="btn" id="camClose" type="button" data-t="close">Chiudi</button></div>
+  </div>
+  <div class="crow"><input id="q" type="search" autocomplete="off" enterkeyhint="go" placeholder="Cerca la fermata" data-tp="searchPh" aria-label="Cerca la fermata" data-ta="searchPh" aria-controls="vline"><button class="btn near" id="near" type="button" aria-label="Vicino a me" data-ta="nearAria"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pin" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z"/><circle class="pinh" cx="12" cy="9" r="2.6"/></svg></button></div>
+  <ol class="vline" id="vline" aria-label="Fermate della linea S13" data-ta="lineAria"></ol>
+</section>
 </body>
 </html>

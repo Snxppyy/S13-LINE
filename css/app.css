@@ -1,45 +1,86 @@
 /* S13 LINE: stile della pagina principale (index.html). Colori e carattere stanno in base.css. */
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1100px;margin:0 auto;padding:max(clamp(18px,3vw,36px),env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
-.brand{display:flex;align-items:center;gap:14px}
-.badge{background:var(--red);color:#fff;font-weight:800;font-size:28px;line-height:1;padding:10px 14px;border-radius:10px}
-h1{font-size:clamp(24px,4vw,34px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip}
+:root{--padt:max(12px,env(safe-area-inset-top));--side:max(4vw,16px);--maph:calc(300px + var(--padt));
+  --mapg:light-dark(#e6e9ee,#181c24);--maps:light-dark(#ffffff,#2a303b)}
+@media(min-width:700px){:root{--maph:calc(380px + var(--padt))}}
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:var(--padt) max(var(--side),env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(var(--side),env(safe-area-inset-left))}
+/* Mappa di sfondo in alto (strade OpenStreetMap salvate nel sito). Il foglio con il pannello le sale sopra. */
+.map{position:absolute;left:0;right:0;top:0;height:var(--maph);overflow:hidden;background:var(--mapg);pointer-events:none}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.mg{fill:var(--mapg)}
+.ms{fill:none;stroke:var(--maps);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.mp{stroke-width:1.5}.mM{stroke-width:6}
+.mr{fill:none;stroke:var(--red);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.mf{fill:var(--bg);stroke:var(--red);stroke-width:4}
+.mf.on{fill:var(--red);stroke:var(--ink)}
+.ml{font:600 12px var(--font);fill:var(--ink);paint-order:stroke;stroke:var(--mapg);stroke-width:4;stroke-linejoin:round}
+.ml.on{font-weight:800;font-size:14px}
+.mw{fill:none;stroke:var(--blue);stroke-width:4;stroke-dasharray:.5 7;stroke-linecap:round;stroke-linejoin:round}
+.mh{fill:var(--blue);opacity:.18}
+.mi{fill:var(--blue);stroke:#fff;stroke-width:3.5}
+.osm{position:absolute;right:8px;bottom:34px;font-size:10px;color:var(--mute);background:var(--mapg);padding:1px 5px;border-radius:6px}
+/* Foglio: tutto il contenuto sotto l'intestazione, con gli angoli in alto arrotondati sopra la mappa. */
+.sheet{position:relative;background:var(--bg);border-radius:24px 24px 0 0;margin:calc(var(--maph) - var(--padt) - 44px - 28px) calc(-1 * var(--side)) 0;padding:4px var(--side) 0}
+/* Maniglia del pannello: tirala su (o toccala) per aprire la tendina con tutti gli orari. */
+.grab{all:unset;display:block;width:100%;height:22px;margin-bottom:-6px;cursor:grab;touch-action:none;position:relative}
+.grab span,.tgrab span{display:block;width:40px;height:5px;border-radius:3px;background:var(--rule);margin:8px auto 0}
+.grab:focus-visible span{outline:3px solid var(--blue);outline-offset:3px}
+.grab[hidden]{display:none}
+/* Tendina: sale fino a lasciare una striscia di mappa; sotto, la mappa si scurisce un po'. */
+:root{--ttop:calc(var(--padt) + 56px)}
+html.tend-on{overflow:hidden}
+.tdim{position:fixed;inset:0;z-index:20;background:#00000059}
+.tend{position:fixed;left:0;right:0;bottom:0;top:var(--ttop);z-index:21;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -10px 30px #00000026;
+  display:flex;flex-direction:column;gap:10px;padding:0 var(--side) max(16px,env(safe-area-inset-bottom));max-width:720px;margin:0 auto;will-change:transform}
+.tend[hidden],.tdim[hidden]{display:none}
+.ttop{touch-action:none;cursor:grab;padding-bottom:2px}
+.tgrab{height:20px}
+.thead{display:flex;align-items:center;gap:10px}
+.thead h2{flex:1;margin:0;font-size:24px;font-weight:800;line-height:1.15;outline:none}
+.ttop .sub{margin:2px 0 0}
+/* Orari per ora, come ai cartelli delle fermate: ora a sinistra, minuti a destra. */
+.hours{flex:1;overflow-y:auto;overscroll-behavior:contain;font-variant-numeric:tabular-nums;margin:0 calc(-1 * var(--side));padding:0 var(--side)}
+.hr{display:grid;grid-template-columns:44px 1fr;align-items:center;border-top:1px solid var(--rule);min-height:42px;padding:3px 0}
+.hr:first-child{border-top:0}
+.hr i{font-style:normal;font-size:20px;font-weight:800}
+.hr p{margin:0;display:flex;flex-wrap:wrap;gap:2px 4px}
+.hr span{font-size:17px;font-weight:700;padding:3px 7px;border-radius:8px}
+.hr.past i,.hr .gone{color:var(--mute);opacity:.6}
+.hr .gone{font-weight:500}
+.hr.now i{color:var(--red)}
+.hr .nx{background:var(--red);color:#fff}
+.tend .lnk{flex:none}
+/* Intestazione: marchio, ora, interruttori lingua (bandiere) e tema (sole/luna). */
+header{display:flex;align-items:center;gap:8px;height:44px}
+h1.brand{display:flex;align-items:center;gap:7px;margin:0;font-size:20px;line-height:1;font-weight:800;letter-spacing:.01em}
+.badge{background:var(--red);color:#fff;font-weight:800;font-size:16px;line-height:1;padding:9px 9px;border-radius:10px}
+/* "LINE" resta nel titolo per i lettori di schermo (S13 LINE), ma non si vede: in alto c'è poco spazio. */
+.bname{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.clk{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;padding:5px 11px;border:1px solid var(--rule);border-radius:99px;background:var(--bg)}
 .sub{color:var(--mute);font-size:14px;margin-top:4px}
-.clock{text-align:right}
-.lang{min-height:36px;padding:4px 10px;font-weight:800;font-size:14px;letter-spacing:.04em;display:block;margin:0 0 6px auto}
-.clock b{font-size:clamp(32px,6vw,44px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
-.clock div{color:var(--mute);font-size:14px}
-.find{margin-top:22px;position:relative}
-.find label{font-weight:800;font-size:20px;display:block;margin-bottom:6px}
-.findHead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 12px;margin-bottom:6px}
-.findHead label{margin-bottom:0}
-.near{min-height:40px;padding:6px 12px;font-size:15px}
-.find input{width:100%;font:inherit;font-size:18px;padding:13px 16px;border:2px solid var(--rule);border-radius:12px;background:var(--bg);color:var(--ink)}
-.find input:focus{outline:none;border-color:var(--red)}
-#sug{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);border:2px solid var(--rule);border-radius:12px;box-shadow:0 10px 30px #0003}
-#sug:empty{display:none}
-#sug li{padding:11px 12px;border-radius:8px;cursor:pointer}
-#sug li[aria-selected=true],#sug li:hover{background:var(--soft)}
-#sug .no{color:var(--mute);cursor:default}
-.line{margin:18px 0 6px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px}
-.line ol{display:flex;list-style:none;margin:0;padding:118px 24px 0 8px;position:relative;width:max-content}
-.line ol::before{content:"";position:absolute;left:30px;right:46px;bottom:17px;height:10px;border-radius:5px;background:var(--red)}
-.line li{width:50px;flex:none;position:relative;scroll-snap-align:center}
-.line button{all:unset;cursor:pointer;display:block;width:44px;height:44px;position:relative;border-radius:50%}
-.line button::after{content:"";position:absolute;left:11px;top:11px;width:22px;height:22px;border-radius:50%;background:var(--bg);border:5px solid var(--red);box-sizing:border-box;transition:transform .15s}
-.line button:focus-visible{outline:3px solid var(--blue)}
-.line button[aria-pressed=true]::after{background:var(--red);border-color:var(--ink);transform:scale(1.35)}
-.line span{position:absolute;left:22px;bottom:44px;transform-origin:0 100%;transform:rotate(-50deg);white-space:nowrap;font-size:13px;font-weight:600;pointer-events:none}
-.line button[aria-pressed=true]+span{font-weight:800;color:var(--red)}
+.tgs{margin-left:auto;display:flex;gap:6px}
+/* Interruttore: capsula con due cerchi; il cerchio scuro dietro la scelta scorre in 200ms. */
+.tg{position:relative;display:flex;gap:2px;padding:3px;background:var(--bg);border:1px solid var(--rule);border-radius:99px}
+.tg::before{content:"";position:absolute;left:3px;top:3px;width:28px;height:28px;border-radius:50%;background:var(--ink);transition:transform 200ms var(--ease-out)}
+.tg[data-on="2"]::before{transform:translateX(30px)}
+.tg button{all:unset;box-sizing:border-box;cursor:pointer;position:relative;z-index:1;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--mute);transition:color 200ms ease}
+.tg button::after{content:"";position:absolute;inset:-8px -1px}
+.tg button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.tg button[aria-pressed=true]{color:var(--bg)}
+.tg svg{width:16px;height:16px;display:block}
+.tg .ico{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.flag{width:16px;height:16px;border-radius:50%;overflow:hidden;display:block}
+.tg button[aria-pressed=false] .flag{opacity:.5;filter:grayscale(1)}
+@media(max-width:340px){.clk{display:none}}
+#mode{margin-top:18px}
 .mode{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:var(--mute);font-size:14px}
 .mode select,.mode input{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
 .btn{font:inherit;font-size:15px;font-weight:600;padding:9px 14px;min-height:44px;border-radius:10px;border:2px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
-.btn:hover{border-color:var(--ink)}.btn:focus-visible{outline:3px solid var(--blue)}
+@media(hover:hover) and (pointer:fine){.btn:hover,.lnk:hover{border-color:var(--ink)}}   /* solo col mouse: sul telefono resterebbe acceso dopo il tocco */
+.btn:focus-visible{outline:3px solid var(--blue)}
 .btn.primary{background:var(--red);border-color:var(--red);color:#fff}
-.stop{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin-top:26px;border-top:3px solid var(--ink);padding-top:14px}
-.stop h2{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:800}
 .geo{margin:8px 0 0;font-weight:600;color:var(--mute)}
 .note{background:var(--soft);border-left:5px solid var(--amber);padding:10px 14px;margin:14px 0 0;border-radius:6px}
 .boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:16px}
@@ -54,11 +95,6 @@ h1{font-size:clamp(24px,4vw,34px);line-height:1.05;margin:0;font-weight:800;text
 .dep span{font-size:18px;font-weight:600;white-space:nowrap}
 .tag{display:inline-block;font-size:13px;font-weight:600;color:var(--mute);border:1px solid var(--rule);border-radius:99px;padding:1px 8px;margin-left:6px;font-style:normal}
 .empty{color:var(--mute);padding:10px 0}
-details{margin-top:22px;border-top:1px solid var(--rule);padding-top:12px}
-summary{cursor:pointer;font-weight:600;min-height:32px}
-.all h4{margin:14px 0 6px}
-.times{display:flex;flex-wrap:wrap;gap:4px 12px;font-variant-numeric:tabular-nums}
-.times .past{color:var(--mute);opacity:.55}
 .foot{color:var(--mute);font-size:13px;margin-top:26px}
 .foot a{color:inherit}
 .hide{display:none!important}
@@ -67,5 +103,93 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
 .pill::before{content:"";width:8px;height:8px;border-radius:50%;background:#2ea043}
 .pill.off::before{background:var(--amber)}
-@media(max-width:600px){.clock{text-align:left}.lang{margin-left:0}.line span{font-size:12px}}
-@media(prefers-reduced-motion:reduce){.line button::after{transition:none}}
+/* Pannello della fermata (schermata B). Regola unica dei riquadri: etichetta piccola sopra, valore grande sotto,
+   tutto a sinistra, sulla stessa griglia a due colonne. */
+:root{--ease-out:cubic-bezier(0.23,1,0.32,1)}
+.pan{max-width:560px;margin-top:10px;display:flex;flex-direction:column;gap:10px;font-variant-numeric:tabular-nums}
+.pstop{display:flex;align-items:center;gap:10px}
+.pstop h2{flex:1;margin:0;font-size:clamp(23px,6vw,34px);line-height:1.1;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pstop .btn{min-height:44px}
+.pan>.sub{margin:-6px 0 0}
+.pan .note,.pan .geo{margin:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cell{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:9px 14px;border-radius:12px;background:var(--soft);min-height:58px;text-align:left;min-width:0}
+.cell.edge{background:none;border:1px solid var(--rule)}
+.lab{font-size:13px;font-weight:600;color:var(--mute);line-height:1.25;display:flex;align-items:center;gap:6px}
+.lab i{width:10px;height:10px;border-radius:50%;flex:none}
+.lab .E{background:var(--blue)}.lab .C{background:var(--amber)}
+.lab .me{background:var(--blue);box-shadow:0 0 0 2px var(--bg)}
+.val{font-size:24px;font-weight:800;line-height:1.15}
+button.dirb{font:inherit;color:inherit;border:0;cursor:pointer;width:100%}
+button.dirb[aria-pressed=true]{background:var(--ink)}
+button.dirb[aria-pressed=true] .lab,button.dirb[aria-pressed=true] .val{color:var(--bg)}
+button.dirb:disabled{cursor:default;opacity:.55}
+button.dirb:disabled .val{font-size:16px;font-weight:600;color:var(--mute)}
+button.dirb:focus-visible,.lnk:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 0 2px}
+.big>div{padding:0 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.bmin{font-size:72px;font-weight:800;line-height:.95;letter-spacing:-.03em;white-space:nowrap}
+.bmin small{font-size:24px;letter-spacing:0;margin:0 6px 0 4px}
+.bmin.t{font-size:52px;letter-spacing:-.02em}
+.bat{font-size:34px;font-weight:800;line-height:1;color:var(--red);margin-top:auto;padding-bottom:6px}
+.few{margin:0;padding:0 14px;font-size:13px;color:var(--mute)}
+.pan .empty{padding:6px 14px}
+.lnk{font:inherit;font-size:15px;font-weight:700;color:var(--ink);display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);cursor:pointer;text-align:left}
+.lnk::after{content:"›";font-size:22px;font-weight:600;color:var(--mute);line-height:1}
+/* Risposta al tocco: i pulsanti si abbassano appena quando li premi. */
+.btn,.lnk,button.dirb{transition:transform 160ms var(--ease-out)}
+.btn:active,.lnk:active,button.dirb:not(:disabled):active{transform:scale(.97)}
+@media(max-width:360px){.bmin{font-size:60px}.val{font-size:21px}}
+
+/* Preferiti: capsule in cima al pannello, quella scelta piena scura. */
+.favs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--side));padding:2px var(--side)}
+.favs::-webkit-scrollbar{display:none}
+.fav{font:inherit;flex:none;display:flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer;transition:transform 160ms var(--ease-out)}
+.fav svg{width:13px;height:13px;flex:none}
+.st{fill:var(--amber)}
+.fav.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.fav.add{color:var(--mute);font-weight:600;min-width:36px;justify-content:center}
+.fav:active{transform:scale(.97)}
+.fav:focus-visible,.star:focus-visible,#vline button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+/* Stella accanto al nome: piena = tra i preferiti. */
+.star{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:10px;border:2px solid var(--rule);background:var(--bg);cursor:pointer;transition:transform 160ms var(--ease-out)}
+.star:active{transform:scale(.95)}
+.star svg{width:20px;height:20px}
+.star .st{stroke:var(--amber);stroke-width:1.5;stroke-linejoin:round}
+.star[aria-pressed=false] .st{fill:none;stroke:var(--mute)}
+.far{margin:0;background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:600;color:var(--mute)}
+.far b{color:var(--ink);font-weight:800}
+/* Capsula sulla mappa quando la fermata è lontana da te. */
+.away{position:absolute;right:10px;bottom:54px;background:var(--bg);border:1px solid var(--rule);border-radius:99px;padding:4px 10px 4px 8px;font-size:13px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px}
+.away::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 2px #fff}
+.away[hidden]{display:none}
+/* Prima apertura: nessuna fermata scelta. */
+.pan.first h2{margin:4px 0 0;font-size:30px;font-weight:800;line-height:1.1}
+.loc{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;font-size:16px}
+.loc svg,.near svg{width:20px;height:20px}
+.pin{fill:var(--red)}.pinh{fill:var(--bg)}
+.loc .pin{fill:#fff}.loc .pinh{fill:var(--red)}
+/* Foglio "Cambia fermata": ricerca e linea in verticale. */
+.cam{gap:12px}
+.crow{display:flex;gap:8px}
+.crow input{flex:1;font:inherit;font-size:18px;padding:11px 14px;border:2px solid var(--rule);border-radius:12px;background:var(--bg);color:var(--ink);min-width:0}
+.crow input:focus{outline:none;border-color:var(--red)}
+.crow .near{flex:none;width:50px;padding:0;display:grid;place-items:center}
+#vline{list-style:none;margin:0 calc(-1 * var(--side));padding:0 var(--side) 8px;overflow-y:auto;overscroll-behavior:contain;flex:1;position:relative}
+#vline li{position:relative}
+#vline:not(.flt) li::before{content:"";position:absolute;left:19px;top:0;bottom:0;width:8px;background:var(--red)}
+#vline:not(.flt) li:first-child::before{top:50%;border-radius:4px 4px 0 0}
+#vline:not(.flt) li:last-child::before{bottom:50%;border-radius:0 0 4px 4px}
+#vline button{font:inherit;color:var(--ink);background:none;border:0;width:100%;display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 0 4px 12px;text-align:left;cursor:pointer;position:relative;border-radius:10px;transition:transform 160ms var(--ease-out)}
+#vline button:active{transform:scale(.98)}
+#vline i{width:22px;height:22px;border-radius:50%;background:var(--bg);border:5px solid var(--red);flex:none}
+#vline .nm{font-size:16px;font-weight:600;display:flex;align-items:center;gap:6px}
+#vline .nm svg{width:13px;height:13px}
+#vline small{font-size:12px;font-weight:600;color:var(--mute);margin-right:auto}
+#vline em{margin-left:auto;font-style:normal;font-size:13px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums;padding-right:2px}
+#vline [aria-current] i{background:var(--red);border-color:var(--ink)}
+#vline [aria-current] .nm{font-weight:800}
+#vline .no{color:var(--mute);padding:12px 4px}
+/* Riduci movimento (impostazione del telefono): niente scorrimenti né pressioni animate; i fogli compaiono in dissolvenza
+   (js/foglio.js) e la mappa salta subito alla posizione giusta (js/mappa.js). Sta in fondo per valere su tutto. */
+@media(prefers-reduced-motion:reduce){.tg::before,.tg button,.fav,.star,#vline button,.btn,.lnk,button.dirb{transition:none}}

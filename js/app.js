@@ -1,102 +1,210 @@
 // S13 LINE: interfaccia della pagina principale.
-// Ricerca della fermata, schema della linea, tabelloni delle prossime corse, scelta di giorno e ora, copia.
-import {STOPS,toM,hm,times,next3,norm,search,chosenDay,romeNow,piuVicina} from './calcolo.js';
+// Pannello della fermata (direzione, minuti, corse dopo), preferiti, foglio "Cambia fermata",
+// tendina con tutti gli orari, posizione e percorso a piedi, scelta di giorno e ora, copia.
+import {STOPS,toM,hm,times,next3,norm,search,chosenDay,romeNow,piuVicina,distanza} from './calcolo.js';
 import {lang,setLang,T,festName,dayLabel} from './testi.js';
 import {net,initPwa} from './pwa.js';
+import {initMappa,mostraMappa,metri as inMetri} from './mappa.js';
+import {percorsoAPiedi} from './piedi.js';
+import {creaFoglio} from './foglio.js';
 
 const fmtWait=w=>T().wait(w);
 const $=id=>document.getElementById(id);
-let sel=null,custom=null,lastKey='',hi=0;
-// Posizione: geo = ultimo esito mostrato (null, {stato:'wait'|'near'|'far'|'denied'|'fail', i, metri}).
-// manual conta le scelte fatte a mano: se cambia mentre si aspetta il GPS, la posizione non sovrascrive la scelta.
-let geo=null,manual=0;
-try{const v=localStorage.getItem('s13-fermata');if(v!=null&&STOPS[+v])sel=+v}catch(e){}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-$('line').innerHTML=STOPS.map((s,i)=>`<li><button type="button" data-i="${i}" aria-pressed="false" aria-label="${esc(s.name)}"></button><span>${esc(s.name.replace('Ospedale Città di Lecce','Ospedale'))}</span></li>`).join('');
-$('line').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
-function pick(i,fromSearch,fromGeo){sel=i;try{localStorage.setItem('s13-fermata',i)}catch(e){}
+const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
+const corto=n=>n.replace('Ospedale Città di Lecce','Ospedale');
+const STELLA='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="st" d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17.1 6.4 20l1.1-6.2L2.9 9.4l6.3-.9z"/></svg>';
+const PIN='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pin" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z"/><circle class="pinh" cx="12" cy="9" r="2.6"/></svg>';
+const VICINO_M=1000;   // entro questa distanza: percorso a piedi; all'apertura si passa alla fermata più vicina
+
+let sel=null,custom=null,lastKey='';
+// geo = esito della ricerca della posizione da mostrare (null, {stato:'wait'|'near'|'far'|'denied'|'fail', i, metri}).
+// pos = ultima posizione nota, solo in memoria finché l'app è aperta: non viene mai salvata né inviata.
+// manual conta le scelte fatte a mano: se cambia mentre si aspetta il GPS, la posizione non sovrascrive la scelta.
+let geo=null,pos=null,manual=0;
+try{const v=localStorage.getItem('s13-fermata');if(v!=null&&STOPS[+v])sel=+v}catch(e){}
+// Direzione scelta (E = verso Ecotekne, C = verso City Terminal): l'app se la ricorda.
+let dir='E';try{const v=localStorage.getItem('s13-direzione');if(v==='E'||v==='C')dir=v}catch(e){}
+// Fermate preferite (per nome), salvate sul telefono.
+let prefs=[];try{prefs=JSON.parse(localStorage.getItem('s13-preferite')||'[]').filter(n=>STOPS.some(s=>s.name===n))}catch(e){}
+const salvaPrefs=()=>{try{localStorage.setItem('s13-preferite',JSON.stringify(prefs))}catch(e){}};
+
+function pick(i,fromGeo){sel=i;try{localStorage.setItem('s13-fermata',i)}catch(e){}
   if(!fromGeo){manual++;geo=null}
-  if(!fromSearch)$('q').value='';closeSug();lastKey='';tick();
-  const b=document.querySelector(`#line button[data-i="${i}"]`);b&&b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
+  lastKey='';tick();if(!fromGeo)vistaMappa(false);   // con la posizione la mappa si sposta da sola (locate)
 }
-function closeSug(){$('sug').innerHTML='';$('q').setAttribute('aria-expanded','false')}
-function showSug(){const q=$('q').value;if(!norm(q)){closeSug();return}
-  const r=search(q).slice(0,6);hi=0;
-  $('sug').innerHTML=r.length?r.map((i,k)=>`<li role="option" data-i="${i}" aria-selected="${k===0}">${esc(STOPS[i].name)}</li>`).join(''):`<li class="no">${esc(T().noStop)}</li>`;
-  $('q').setAttribute('aria-expanded','true');
-  if(r.length)pick(r[0],true);
+
+// --- Tu rispetto alla fermata scelta: distanza, percorso a piedi (entro 1 km), direzione in cui sei ---
+let cachePerc={k:'',r:null};
+function rispetto(s){
+  if(!pos||!s||s.lat==null)return null;
+  const d=distanza(pos.lat,pos.lon,s.lat,s.lon);
+  if(d>VICINO_M)return {d,vicino:false};
+  const k=`${s.name}|${pos.lat}|${pos.lon}`;
+  if(cachePerc.k!==k)cachePerc={k,r:percorsoAPiedi(inMetri(pos.lat,pos.lon),inMetri(s.lat,s.lon))};
+  return {d,vicino:true,route:cachePerc.r};
 }
-$('q').addEventListener('input',showSug);
-$('q').addEventListener('keydown',e=>{const items=[...$('sug').querySelectorAll('li[data-i]')];
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!items.length)return;e.preventDefault();hi=(hi+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items.forEach((li,k)=>li.setAttribute('aria-selected',k===hi));pick(+items[hi].dataset.i,true)}
-  else if(e.key==='Enter'){e.preventDefault();if(items[hi]){$('q').value=STOPS[+items[hi].dataset.i].name;pick(+items[hi].dataset.i,true)}closeSug();$('q').blur()}
-  else if(e.key==='Escape')closeSug()});
-$('sug').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();$('q').value=STOPS[+li.dataset.i].name;pick(+li.dataset.i,true);closeSug()}});
-$('q').addEventListener('blur',()=>setTimeout(closeSug,120));
+const FRECCE=['↑','↗','→','↘','↓','↙','←','↖'];
+function freccia(s){const dx=(pos.lon-s.lon)*Math.cos(s.lat*Math.PI/180),dy=pos.lat-s.lat;
+  return FRECCE[(Math.round(Math.atan2(dx,dy)*180/Math.PI/45)+8)%8]}
+// Mappa in alto: la fermata scelta e, se sei entro 1 km, il tuo pallino blu con il percorso a piedi.
+// Se sei più lontano, una capsula dice a che distanza sei e da che parte.
+function vistaMappa(anima){const s=sel!=null?STOPS[sel]:null,r=rispetto(s);
+  mostraMappa({stop:s,user:r&&r.vicino?pos:null,route:r&&r.vicino&&r.route?r.route.pts:null,anima});
+  const a=$('away');a.hidden=!(r&&!r.vicino);if(r&&!r.vicino)a.textContent=`${T().away(distTxt(r.d))} ${freccia(s)}`}
+
+// --- Giorno e ora scelti a mano ---
 function fillDays(){const v=$('cday').value;$('cday').innerHTML=[1,2,3,4,5,6,0].map(d=>`<option value="${d}">${T().days[d]}</option>`).join('')+`<option value="F">${T().festDay}</option>`;if(v)$('cday').value=v}
 $('other').addEventListener('click',()=>{const n=romeNow(),v=n.day.fest?'F':String(n.dow);custom={day:chosenDay(v),min:n.min};$('cday').value=v;$('ctime').value=hm(n.min);$('custom').classList.remove('hide');$('other').classList.add('hide');lastKey='';tick()});
 $('now').addEventListener('click',()=>{custom=null;$('custom').classList.add('hide');$('other').classList.remove('hide');lastKey='';tick()});
 $('cday').addEventListener('change',()=>{custom.day=chosenDay($('cday').value);lastKey='';tick()});
 $('ctime').addEventListener('input',()=>{if($('ctime').value){custom.min=toM($('ctime').value);lastKey='';tick()}});
-function board(stop,dir,g,now){
-  const r=next3(stop,dir,g,now),label=dir==='E'?T().toE:T().toC;
+
+// --- Pannello ---
+// Attesa corta per i bottoni della direzione: "9 min", "1 h 25", "adesso", "domani".
+function waitShort(x){const t=T();if(x.dom)return t.tomorrow;const w=x.wait;
+  return w<=0?t.wait(0):w<60?`${w} min`:`${Math.floor(w/60)} h ${String(w%60).padStart(2,'0')}`}
+function dirBtn(s,d,g,now,eff){const t=T(),r=next3(s,d,g,now),name=d==='E'?'Ecotekne':'City Terminal';
+  const val=r===null?t.notHere:r.length?waitShort(r[0]):t.noneShort;
+  return `<button class="cell dirb" type="button" data-dir="${d}" aria-pressed="${d===eff}"${r===null?' disabled':''}><span class="lab"><i class="${d}"></i>${name}</span><span class="val">${esc(val)}</span></button>`}
+// Blocco grande: tra quanto passa la prossima corsa della direzione scelta, e le due dopo.
+function bigBlock(s,d,g,now){const t=T(),r=next3(s,d,g,now);
+  if(!r||!r.length)return `<p class="empty">${t.none}</p>`;
+  const f=r[0],w=f.wait;let L,V,R,RV;
+  if(f.dom){L=t.firstLab;V=`<span class="bmin t">${hm(f.t)}</span>`;R=t.dayLab;RV=cap(t.tomorrow)}
+  else{L=t.nextIn;R=t.passAt;RV=hm(f.t);
+    V=w<=0?`<span class="bmin t">${cap(t.wait(0))}</span>`:w<60?`<span class="bmin">${w}<small>min</small></span>`:`<span class="bmin">${Math.floor(w/60)}<small>h</small>${String(w%60).padStart(2,'0')}</span>`}
+  const big=`<div class="big"><div><span class="lab">${L}</span>${V}</div><div><span class="lab">${R}</span><span class="bat">${RV}</span></div></div>`;
+  const nx=r.slice(1,3).map(x=>`<div class="cell edge"><span class="lab">${x.dom?cap(t.tomorrow):cap(t.wait(x.wait))}</span><span class="val">${hm(x.t)}</span></div>`).join('');
+  return big+(nx?`<div class="g2">${nx}</div>`:'')}
+// Preferiti: capsule in cima al pannello, un tocco per passare da una fermata all'altra.
+function favsHTML(s){const t=T();if(!prefs.length)return '';
+  return `<div class="favs" role="group" aria-label="${t.favAria}">`+prefs.map(n=>`<button class="fav${n===s.name?' on':''}" type="button" data-fav="${esc(n)}" aria-pressed="${n===s.name}">${STELLA}${esc(corto(n))}</button>`).join('')+
+    `<button class="fav add" type="button" id="favAdd" aria-label="${t.favNew}">＋</button></div>`}
+// Riquadro "a piedi": percorso vero se c'è, altrimenti linea d'aria (× 1,3 per le curve, 75 m al minuto).
+function walkHTML(r){const t=T();
+  if(geo&&geo.stato!=='near')return geoMsg();
   if(!r)return '';
-  const rows=r.length?r.map(x=>`<div class="dep"><b>${hm(x.t)}</b><span>${fmtWait(x.wait)}${x.dom?`<em class="tag">${T().tomorrow}</em>`:''}</span></div>`).join(''):`<div class="empty">${T().none}</div>`;
-  return `<div class="board ${dir}"><h3><i></i>${label}</h3>${rows}</div>`;
-}
-function render(g,now){
-  if(sel==null){$('out').innerHTML=`<div class="stop"><h2>${T().pick}</h2></div>${geoMsg()}<p class="note">${T().pickHint}</p>`;return}
-  const s=STOPS[sel];
-  document.querySelectorAll('#line button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===sel));
-  const t=T(),day=dayLabel(g);let note='';
+  if(!r.vicino)return `<p class="far">${t.farBox(`<b>${distTxt(r.d)}</b>`)}</p>`;
+  const rt=r.route,min=rt?rt.min:Math.max(1,Math.ceil(r.d*1.3/75)),m=rt?rt.metri:r.d;
+  return `<div class="g2"><div class="cell"><span class="lab"><i class="me"></i>${rt?t.walkOn:t.walkLab}</span><span class="val">${min} min</span></div><div class="cell"><span class="lab">${rt?t.roadLab:t.distLab}</span><span class="val">${distTxt(m)}</span></div></div>`}
+
+function render(g,now){const t=T();
+  $('grab').hidden=sel==null;$('mode').hidden=sel==null;   // senza fermata non servono
+  if(sel==null){   // prima apertura: nessuna fermata ancora
+    $('out').innerHTML=`<div class="pan first"><h2>${t.where}</h2>${geoMsg()}`+
+      (navigator.geolocation?`<button class="btn primary loc" id="useLoc" type="button">${PIN}${t.useLoc}</button>`:'')+
+      `<button class="lnk" id="fromList" type="button">${t.fromList}</button></div>`;
+    $('more').innerHTML='';tend.chiudi();return}
+  const s=STOPS[sel],day=dayLabel(g);let note='';
   if(g.k==='NO')note=t.noService(festName(g.fest));
   else if(g.fest)note=t.holiday(festName(g.fest));
   else if(g.k==='FE')note=g.dow===0?t.sunday:t.festChosen;
   else if(g.k==='SA')note=t.saturday;
   else if(g.k==='VE')note=t.friday;
   const miss=[];
-  if(!s.E&&!s.name.startsWith('Ecotekne'))miss.push(t.onlyC);
   if(s.name==='Ecotekne-Campus')miss.push(t.campus);
-  else if(!s.C&&s.name!=='City Terminal')miss.push(t.onlyE);
   if(s.name==='Ecotekne-Isufi')miss.push(t.isufi);
   if(s.name==='Alvar Aalto'||s.name.startsWith('Ospedale')){const n=times(s,'E',g).length;miss.push(n?t.few(n,day):t.fewNone)}
-  $('out').innerHTML=`<div class="stop"><h2>${esc(s.name)}</h2><div class="sub">${esc(t.at(day,hm(now)))}</div></div>`+geoMsg()+
+  // Se alla fermata il filobus passa in una sola direzione, si usa quella.
+  const eff=times(s,dir,g)===null?(dir==='E'?'C':'E'):dir;
+  const fav=prefs.includes(s.name);
+  $('out').innerHTML=`<div class="pan">${favsHTML(s)}<div class="pstop"><h2 title="${esc(s.name)}">${esc(s.name)}</h2>`+
+    `<button class="star" id="star" type="button" aria-pressed="${fav}" aria-label="${fav?t.favRemove:t.favAdd}">${STELLA}</button><button class="btn" id="chg" type="button">${t.change}</button></div>`+
+    `<p class="sub">${esc(t.at(day,hm(now)))}</p>`+walkHTML(rispetto(s))+
     (note?`<p class="note">${note}</p>`:'')+
-    `<div class="boards">${board(s,'E',g,now)}${board(s,'C',g,now)}</div>`+
-    (miss.length?`<p class="sub">${t.notePrefix}${miss.join('; ')}.</p>`:'')+
-    `<div class="mode" style="margin-top:14px"><button class="btn" id="copy" type="button">${t.copy}</button><span id="copied" role="status"></span></div>`+
-    `<details id="all"><summary>${esc(t.all(day))}</summary><div class="all">${['E','C'].map(d=>{const tt=times(s,d,g);if(!tt)return '';return `<h4>${d==='E'?t.toE:t.toC}</h4><div class="times">${tt.length?tt.map(x=>`<span class="${x<now?'past':''}">${hm(x)}</span>`).join(''):`<span>${t.noneShort}</span>`}</div>`}).join('')}</div></details>`;
+    `<div class="g2" role="group" aria-label="${t.dirAria}">${dirBtn(s,'E',g,now,eff)}${dirBtn(s,'C',g,now,eff)}</div>`+
+    bigBlock(s,eff,g,now)+
+    (miss.length?`<p class="few">${t.notePrefix}${miss.join('; ')}.</p>`:'')+
+    `<div class="g2"><button class="lnk" id="allBtn" type="button">${t.allTimes}</button><button class="lnk" id="dayBtn" type="button">${t.otherDay}</button></div></div>`;
+  if(tend.aperto())renderTend(s,eff,g,now);
+  $('more').innerHTML=`<div class="mode" style="margin-top:14px"><button class="btn" id="copy" type="button">${t.copy}</button><span id="copied" role="status"></span></div>`;
   $('copy').addEventListener('click',()=>{
     const line=d=>{const r=next3(s,d,g,now);if(!r)return '';return `→ ${d==='E'?'Ecotekne':'City Terminal'}: `+r.map(x=>`${hm(x.t)} (${fmtWait(x.wait)})${x.dom?` (${t.tomorrow})`:''}`).join(' · ')};
     const txt=[`${s.name} · ${t.at(day,hm(now))}`,line('E'),line('C')].filter(Boolean).join('\n');
     navigator.clipboard.writeText(txt).then(()=>$('copied').textContent=t.copied,()=>$('copied').textContent=t.copyFail);
   });
 }
+function sceltaDir(e){const b=e.target.closest('button[data-dir]');if(!b)return false;
+  dir=b.dataset.dir;try{localStorage.setItem('s13-direzione',dir)}catch(e){}lastKey='';tick();return true}
+function altroGiorno(){if(!custom)$('other').click();$('mode').scrollIntoView({block:'center'})}
+$('out').addEventListener('click',e=>{if(sceltaDir(e))return;const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.fav){const i=STOPS.findIndex(s=>s.name===b.dataset.fav);if(i>=0&&i!==sel)pick(i)}
+  else if(b.id==='star'){const n=STOPS[sel].name;prefs=prefs.includes(n)?prefs.filter(x=>x!==n):[...prefs,n].slice(-8);salvaPrefs();lastKey='';tick();$('star').focus()}
+  else if(b.id==='chg'||b.id==='favAdd'||b.id==='fromList')cambia.apri();
+  else if(b.id==='useLoc')locate(true);
+  else if(b.id==='allBtn')tend.apri();
+  else if(b.id==='dayBtn')altroGiorno()});
+
+// --- Tendina: tutti gli orari del giorno per la direzione scelta, raggruppati per ora ---
+function hoursHTML(s,d,g,now){const t=T(),tt=times(s,d,g);
+  if(!tt||!tt.length)return `<p class="empty">${t.none}</p>`;
+  const nx=tt.find(x=>x>=now),ore=new Map();
+  for(const x of tt){const h=Math.floor(x/60);if(!ore.has(h))ore.set(h,[]);ore.get(h).push(x)}
+  return [...ore].map(([h,xs])=>{const cls=xs[xs.length-1]<now?'past':h===Math.floor(now/60)?'now':'';
+    return `<div class="hr ${cls}"><i>${String(h%24).padStart(2,'0')}</i><p>${xs.map(x=>`<span class="${x===nx?'nx':x<now?'gone':''}">${String(x%60).padStart(2,'0')}</span>`).join('')}</p></div>`}).join('')}
+function renderTend(s,eff,g,now){const t=T(),day=dayLabel(g);
+  $('tendT').textContent=s.name;$('tsub').textContent=t.all(day);
+  $('tdir').setAttribute('aria-label',t.dirAria);$('tdir').innerHTML=dirBtn(s,'E',g,now,eff)+dirBtn(s,'C',g,now,eff);
+  const prima=$('hours').dataset.k!==`${sel}|${eff}|${g.k}`;$('hours').dataset.k=`${sel}|${eff}|${g.k}`;
+  $('hours').innerHTML=hoursHTML(s,eff,g,now);
+  // all'apertura (o cambiando fermata o direzione) gli orari partono dall'ora della prossima corsa
+  if(prima){const r=$('hours').querySelector('.nx')?.closest('.hr')||$('hours').querySelector('.now');$('hours').scrollTop=r?r.offsetTop-$('hours').offsetTop-6:0}}
+const tend=creaFoglio({el:'tend',dim:'tdim',cima:'ttop',chiudi:'tclose',titolo:'tendT',maniglia:'grab',
+  quandoApre:()=>{$('hours').dataset.k='';lastKey='';tick()}});
+$('tdir').addEventListener('click',sceltaDir);
+$('tday').addEventListener('click',()=>{tend.chiudi();altroGiorno()});
+
+// --- Foglio "Cambia fermata": ricerca, "Vicino a me", linea in verticale con la distanza da te ---
+function hint(s){const t=T(),h=[];
+  if(s.name==='Ecotekne-Campus')h.push(t.hintArr);
+  else if(!s.C&&s.E&&s.name!=='City Terminal')h.push(t.hintE);
+  else if(!s.E&&s.C)h.push(t.hintC);
+  if(s.name==='Alvar Aalto'||s.name.startsWith('Ospedale'))h.push(t.hintFew);
+  return h.join(' · ')}
+function renderVline(){const q=$('q').value,cerca=!!norm(q),ids=cerca?search(q):STOPS.map((s,i)=>i);
+  $('vline').classList.toggle('flt',cerca);
+  $('vline').innerHTML=ids.length?ids.map(i=>{const s=STOPS[i],h=hint(s),d=pos&&s.lat!=null?distTxt(distanza(pos.lat,pos.lon,s.lat,s.lon)):'';
+    return `<li><button type="button" data-i="${i}"${i===sel?' aria-current="true"':''}><i></i><span class="nm">${esc(corto(s.name))}${prefs.includes(s.name)?STELLA:''}</span>${h?`<small>${h}</small>`:''}${d?`<em>${d}</em>`:''}</button></li>`}).join('')
+    :`<li class="no">${esc(T().noStop)}</li>`}
+const cambia=creaFoglio({el:'cam',dim:'cdim',cima:'camTop',chiudi:'camClose',titolo:'camT',
+  quandoApre:()=>{$('q').value='';renderVline();const b=$('vline').querySelector('[aria-current]');if(b)b.scrollIntoView({block:'center'})}});
+$('q').addEventListener('input',renderVline);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=$('vline').querySelector('button[data-i]');if(b){pick(+b.dataset.i);cambia.chiudi()}}});
+$('vline').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b){pick(+b.dataset.i);cambia.chiudi()}});
+if(navigator.geolocation)$('near').addEventListener('click',()=>{cambia.chiudi();locate(true)});else $('near').hidden=true;
+
 function tick(){
   const n=romeNow();
-  $('clk').textContent=hm(n.min)+':'+String(n.sec).padStart(2,'0');
-  $('day').textContent=T().days[n.dow]+(n.day.fest?' ('+festName(n.day.fest)+')':'')+' · '+T().time;
+  $('clk').textContent=hm(n.min);
   const g=custom?custom.day:n.day,now=custom?custom.min:n.min;
   $('modeTxt').textContent=custom?T().modeCustom:T().modeNow;
-  const key=lang+'|'+sel+'|'+g.dow+'|'+g.k+'|'+g.fest+'|'+now+'|'+JSON.stringify(geo);
-  if(key!==lastKey){const open=$('all')&&$('all').open;lastKey=key;render(g,now);if(open)$('all').open=true}
+  const key=lang+'|'+sel+'|'+g.dow+'|'+g.k+'|'+g.fest+'|'+now+'|'+JSON.stringify(geo)+'|'+(pos?pos.lat+','+pos.lon:'')+'|'+prefs.join(',');
+  if(key!==lastKey){lastKey=key;render(g,now)}
 }
 // Applica la lingua ai testi fissi della pagina (attributi data-t, data-tp, data-ta).
 function applyLang(){const t=T();document.documentElement.lang=lang;
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);
   document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t[e.dataset.tp]);
   document.querySelectorAll('[data-ta]').forEach(e=>e.setAttribute('aria-label',t[e.dataset.ta]));
-  const b=$('lang');b.textContent=t.switchTo;b.lang=t.switchTo.toLowerCase();b.setAttribute('aria-label',t.switchAria);
-  fillDays();net();lastKey='';tick()}
-$('lang').addEventListener('click',()=>{setLang(lang==='it'?'en':'it');applyLang()});
+  $('langTg').dataset.on=lang==='en'?'2':'1';$('langTg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang));
+  fillDays();net();lastKey='';tick();if(cambia.aperto())renderVline();vistaMappa(false)}
+$('langTg').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.lang!==lang){setLang(b.dataset.lang);applyLang()}});
+// Tema chiaro/scuro: senza una scelta salvata segue il telefono (js/tema.js lo applica già all'apertura).
+const scuroTel=matchMedia('(prefers-color-scheme: dark)');
+function temaAttuale(){let v=null;try{v=localStorage.getItem('s13-tema')}catch(e){}return v==='light'||v==='dark'?v:(scuroTel.matches?'dark':'light')}
+function showTema(){const v=temaAttuale();$('themeTg').dataset.on=v==='dark'?'2':'1';$('themeTg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tema===v))}
+$('themeTg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  try{localStorage.setItem('s13-tema',b.dataset.tema)}catch(e){}document.documentElement.style.colorScheme=b.dataset.tema;showTema()});
+scuroTel.addEventListener('change',showTema);showTema();
+initMappa();
 applyLang();setInterval(tick,1000);
-// --- Fermata più vicina con la posizione del telefono ---
+
+// --- Posizione del telefono ---
 // La posizione si usa solo qui, sul telefono, e non viene mai salvata né inviata.
-const VICINO_M=1000;   // oltre questa distanza non si cambia fermata (sei lontano dalla linea)
 function distTxt(m){return m<1000?`${Math.max(10,Math.round(m/10)*10)} m`:`${(m/1000).toFixed(1).replace('.',lang==='it'?',':'.')} km`}
 function geoMsg(){if(!geo)return '';const t=T();let txt='';
   if(geo.stato==='wait')txt=t.locWait;
-  else if(geo.stato==='near'&&geo.i===sel)txt=t.locNear(distTxt(geo.metri));
   else if(geo.stato==='far')txt=t.locFar(STOPS[geo.i].name,distTxt(geo.metri));
   else if(geo.stato==='denied')txt=t.locDenied;
   else if(geo.stato==='fail')txt=t.locFail;
@@ -107,21 +215,20 @@ function locate(fromButton){
   const start=manual;
   if(fromButton||sel==null){geo={stato:'wait'};lastKey='';tick()}
   navigator.geolocation.getCurrentPosition(p=>{
-    if(manual!==start)return;   // nel frattempo hai scelto tu una fermata
-    const r=piuVicina(p.coords.latitude,p.coords.longitude);if(!r)return;
-    if(r.metri<=VICINO_M){geo={stato:'near',i:r.i,metri:r.metri};pick(r.i,false,true)}
-    else{geo={stato:'far',i:r.i,metri:r.metri};lastKey='';tick()}
+    pos={lat:p.coords.latitude,lon:p.coords.longitude};
+    if(manual!==start){geo=null;lastKey='';tick();vistaMappa(false);return}   // nel frattempo hai scelto tu una fermata
+    const r=piuVicina(pos.lat,pos.lon);if(!r)return;
+    if(r.metri<=VICINO_M){geo={stato:'near',i:r.i};pick(r.i,true);vistaMappa(true)}
+    else{geo={stato:'far',i:r.i,metri:r.metri};lastKey='';tick();vistaMappa(false)}
   },err=>{
     if(manual!==start)return;
     geo=fromButton?{stato:err.code===1?'denied':'fail'}:null;lastKey='';tick();
   },{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
 }
-if(navigator.geolocation)$('near').addEventListener('click',()=>locate(true));else $('near').classList.add('hide');
 locate(false);
 // Quando torni sull'app dopo almeno 5 minuti, rilegge la posizione (sui telefoni l'app resta spesso aperta in memoria).
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}
   lastKey='';tick();if(hiddenAt&&Date.now()-hiddenAt>=5*60*1000)locate(false)});
-if(sel!=null)setTimeout(()=>{const b=document.querySelector(`#line button[data-i="${sel}"]`);b&&b.scrollIntoView({block:'nearest',inline:'center'})},50);
 
 initPwa(applyLang);

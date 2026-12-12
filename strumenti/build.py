@@ -18,7 +18,7 @@ SITO = pathlib.Path(__file__).resolve().parent.parent   # cartella principale de
 STRUMENTI = SITO / 'strumenti'
 
 # File e cartelle del sito che devono funzionare offline (le cartelle vengono lette per intero).
-OFFLINE = ['index.html', 'privacy.html', 'manifest.webmanifest', 'css', 'js', 'fonts', 'icons']
+OFFLINE = ['index.html', 'privacy.html', 'manifest.webmanifest', 'css', 'js', 'icons']
 
 
 def scrivi_orari():
