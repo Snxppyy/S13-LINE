@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>S13 LINE · Orari filobus S13 Lecce</title>
 <meta name="description" content="Prossimi passaggi del filobus S13 di Lecce (City Terminal ↔ Ecotekne). Funziona anche offline. App non ufficiale.">
-<meta name="theme-color" content="#e6261f">
+<meta name="theme-color" content="#e6e9ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#181c24" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -20,8 +21,7 @@
 </head>
 <body>
 <div class="map" id="map" aria-hidden="true"><svg id="mapBase" preserveAspectRatio="none"></svg><svg id="mapOv"></svg><span class="away" id="away" hidden></span><span class="osm">© OpenStreetMap</span></div>
-<div class="wrap">
-<header>
+<header class="top">
   <h1 class="brand"><span class="badge">S13</span><span class="bname">LINE</span></h1>
   <b class="clk" id="clk">--:--</b>
   <div class="tgs">
@@ -29,12 +29,17 @@
     <div class="tg" id="themeTg" data-on="1" role="group" aria-label="Tema" data-ta="themeAria"><button type="button" data-tema="light" aria-pressed="true" aria-label="Tema chiaro" data-ta="lightAria"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ico"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button><button type="button" data-tema="dark" aria-pressed="false" aria-label="Tema scuro" data-ta="darkAria"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ico" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
   </div>
 </header>
-<div class="sheet">
-<button class="grab" id="grab" type="button" aria-label="Tutti gli orari" data-ta="allTimes" hidden><span></span></button>
+<div class="tdim" id="tdim" hidden></div>
+<main class="sheet" id="sheet">
+<button class="grab" id="grab" type="button" aria-expanded="false" aria-controls="orari" aria-label="Tutti gli orari" data-ta="allTimes" hidden><span></span></button>
 
 <div id="update" class="bar hide" role="status"><p data-t="update">È disponibile una versione aggiornata degli orari.</p><button class="btn primary" id="reload" type="button" data-t="reload">Aggiorna</button></div>
 
+<div id="install" class="bar hide"><p id="installTxt" data-t="install">Aggiungi l'app alla schermata Home: si apre come un'app e funziona anche senza internet.</p><button class="btn primary" id="installBtn" type="button" data-t="installBtn">Installa</button><button class="btn" id="installNo" type="button" data-t="installNo">Non ora</button></div>
+
 <section id="out"></section>
+
+<section class="orari" id="orari" aria-labelledby="orariT" hidden><h2 id="orariT" tabindex="-1"></h2><div class="hours" id="hours"></div></section>
 
 <div class="mode" id="mode">
   <span id="modeTxt">Orari calcolati sull'ora attuale.</span>
@@ -48,23 +53,10 @@
 
 <section id="more"></section>
 
-<div id="install" class="bar hide"><p id="installTxt" data-t="install">Aggiungi l'app alla schermata Home: si apre come un'app e funziona anche senza internet.</p><button class="btn primary" id="installBtn" type="button" data-t="installBtn">Installa</button><button class="btn" id="installNo" type="button" data-t="installNo">Non ora</button></div>
-
 <p class="foot"><span data-t="foot1">Orari ufficiali 2026/27 (fonte: sito SGM): lunedì-giovedì, venerdì, sabato, domenica e festivi. Nei festivi vale l'orario della domenica; il 26 agosto (Sant'Oronzo) la S13 non passa.</span><br>
 <span data-t="foot2">App non ufficiale, non collegata all'azienda di trasporto: controlla sempre gli avvisi alle fermate.</span> · <a href="privacy.html">Privacy</a> · <span id="net" class="pill">Pronta anche offline</span></p>
-</div>
-</div>
-<div class="tdim" id="tdim" hidden></div>
-<section class="tend" id="tend" role="dialog" aria-modal="true" aria-labelledby="tendT" hidden>
-  <div class="ttop" id="ttop">
-    <div class="tgrab" aria-hidden="true"><span></span></div>
-    <div class="thead"><h2 id="tendT" tabindex="-1"></h2><button class="btn" id="tclose" type="button" data-t="close">Chiudi</button></div>
-    <p class="sub" id="tsub"></p>
-  </div>
-  <div class="g2 dirs" id="tdir" role="group"></div>
-  <div class="hours" id="hours"></div>
-  <button class="lnk" id="tday" type="button" data-t="otherDayTime">Altro giorno o ora</button>
-</section>
+</main>
+<span class="sbp" id="sbp" aria-hidden="true"></span>
 <div class="tdim" id="cdim" hidden></div>
 <section class="tend cam" id="cam" role="dialog" aria-modal="true" aria-labelledby="camT" hidden>
   <div class="ttop" id="camTop">

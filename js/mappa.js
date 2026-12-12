@@ -12,7 +12,7 @@ const tracce=s=>s.split(';').map(l=>'M'+l.replace(/ /g,'L')).join('');
 // Fermate nell'ordine della linea, per scrivere il nome di quella scelta e delle due accanto.
 const ORDINE=['City Terminal','Calasso','Porta Napoli','Università','Porta Rudiae','Diaz','De Jacobis','P.le Rudiae','Massaglia','Monteroni','Casermette','Torre Mozza','Alvar Aalto','Ospedale Città di Lecce','Ecotekne-Campus','Ecotekne-Orto Botanico','Ecotekne-Economia','Ecotekne-Isufi','Ecotekne-Ingegneria','Ecotekne-Fiorini'];
 
-let vista=null,anim=0,ultimo={};
+let vista=null,anim=0,ultimo={},punti=null,coperto=28;
 const pocoMoto=matchMedia('(prefers-reduced-motion: reduce)');
 
 export function initMappa(){
@@ -23,8 +23,13 @@ export function initMappa(){
   addEventListener('resize',()=>{if(vista)disegna(vista)});
 }
 
-// Riquadro visibile della mappa: in alto c'è l'intestazione, in basso il pannello che la copre un po'.
-function area(){const r=$('map').getBoundingClientRect();return {w:r.width,h:r.height,top:64,bottom:40,side:28}}
+// Riquadro visibile della mappa: in alto c'è l'intestazione, in basso il pannello che la copre (di più sui telefoni piccoli).
+function area(){const r=$('map').getBoundingClientRect();return {w:r.width,h:r.height,top:64,bottom:Math.min(r.height-64-60,coperto+12),side:28}}
+// Il pannello dice dove inizia (px dall'alto dello schermo): la mappa inquadra di nuovo la parte che resta visibile.
+// anima: il foglio si è fermato su un'altra fase, la mappa si sposta con lo stesso movimento del cambio di fermata.
+export function bordoMappa(px,anima){const h=$('map').getBoundingClientRect().height,c=Math.max(28,Math.round(h-px));
+  if(c===coperto)return;coperto=c;$('map').style.setProperty('--coperto',c+'px');
+  if(punti)vai(inquadra(punti),anima?350:0)}
 
 // Vista che inquadra i punti dati (in metri), con margini e uno zoom minimo e massimo.
 function inquadra(punti){
@@ -67,15 +72,17 @@ const curva=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;   // lenta-veloce-lenta, per
 export function mostraMappa({stop,user,route,anima}){
   const cera=ultimo.user;
   ultimo={stop:stop&&stop.lat!=null?{name:stop.name,m:metri(stop.lat,stop.lon)}:null,user:user?metri(user.lat,user.lon):null,route:user&&route?route:null};
-  let punti;
   if(ultimo.stop&&ultimo.user)punti=[ultimo.stop.m,ultimo.user,...(ultimo.route||[])];
   else if(ultimo.stop){const [x,y]=ultimo.stop.m;punti=[[x-220,y-160],[x+220,y+160]]}
   else{const ls=STOPS.filter(s=>s.lat!=null).map(s=>metri(s.lat,s.lon));punti=ls}
-  const fine=inquadra(punti);
+  if(anima&&!cera&&vista&&!pocoMoto.matches)ultimo.fade=performance.now();   // il pallino blu, se compare ora, arriva in dissolvenza (200 ms) mentre la mappa si sposta
+  vai(inquadra(punti),!anima?0:anima==='fermata'?350:500);
+}
+// Porta la mappa alla vista "fine" in dur ms (0 = subito; con "riduci movimento" sempre subito).
+function vai(fine,dur){
   cancelAnimationFrame(anim);
-  if(!anima||!vista||pocoMoto.matches){disegna(fine);return}
-  const da={...vista},t0=performance.now(),dur=anima==='fermata'?350:500;
-  if(!cera)ultimo.fade=t0;   // il pallino blu, se compare ora, arriva in dissolvenza (200 ms) mentre la mappa si sposta
+  if(!dur||!vista||pocoMoto.matches){disegna(fine);return}
+  const da={...vista},t0=performance.now();
   const passo=now=>{const t=Math.min(1,(now-t0)/dur),k=curva(t);
     disegna({x:da.x+(fine.x-da.x)*k,y:da.y+(fine.y-da.y)*k,mpp:da.mpp+(fine.mpp-da.mpp)*k});
     if(t<1)anim=requestAnimationFrame(passo)};

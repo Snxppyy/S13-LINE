@@ -1,12 +1,12 @@
 // S13 LINE: interfaccia della pagina principale.
 // Pannello della fermata (direzione, minuti, corse dopo), preferiti, foglio "Cambia fermata",
-// tendina con tutti gli orari, posizione e percorso a piedi, scelta di giorno e ora, copia.
+// tutti gli orari nel pannello tirato su, posizione e percorso a piedi, scelta di giorno e ora, copia.
 import {STOPS,toM,hm,times,next3,norm,search,chosenDay,romeNow,piuVicina,distanza} from './calcolo.js';
 import {lang,setLang,T,festName,dayLabel} from './testi.js';
 import {net,initPwa} from './pwa.js';
-import {initMappa,mostraMappa,metri as inMetri} from './mappa.js';
+import {initMappa,mostraMappa,bordoMappa,metri as inMetri} from './mappa.js';
 import {percorsoAPiedi} from './piedi.js';
-import {creaFoglio} from './foglio.js';
+import {creaFoglio,creaPannello} from './foglio.js';
 
 const fmtWait=w=>T().wait(w);
 const $=id=>document.getElementById(id);
@@ -69,36 +69,39 @@ function waitShort(x){const t=T();if(x.dom)return t.tomorrow;const w=x.wait;
 function dirBtn(s,d,g,now,eff){const t=T(),r=next3(s,d,g,now),name=d==='E'?'Ecotekne':'City Terminal';
   const val=r===null?t.notHere:r.length?waitShort(r[0]):t.noneShort;
   return `<button class="cell dirb" type="button" data-dir="${d}" aria-pressed="${d===eff}"${r===null?' disabled':''}><span class="lab"><i class="${d}"></i>${name}</span><span class="val">${esc(val)}</span></button>`}
-// Blocco grande: tra quanto passa la prossima corsa della direzione scelta, e le due dopo.
+// Blocco grande: tra quanto passa la prossima corsa della direzione scelta (fase 1 del foglio).
 function bigBlock(s,d,g,now){const t=T(),r=next3(s,d,g,now);
   if(!r||!r.length)return `<p class="empty">${t.none}</p>`;
   const f=r[0],w=f.wait;let L,V,R,RV;
   if(f.dom){L=t.firstLab;V=`<span class="bmin t">${hm(f.t)}</span>`;R=t.dayLab;RV=cap(t.tomorrow)}
   else{L=t.nextIn;R=t.passAt;RV=hm(f.t);
     V=w<=0?`<span class="bmin t">${cap(t.wait(0))}</span>`:w<60?`<span class="bmin">${w}<small>min</small></span>`:`<span class="bmin">${Math.floor(w/60)}<small>h</small>${String(w%60).padStart(2,'0')}</span>`}
-  const big=`<div class="big"><div><span class="lab">${L}</span>${V}</div><div><span class="lab">${R}</span><span class="bat">${RV}</span></div></div>`;
+  return `<div class="big"><div><span class="lab">${L}</span>${V}</div><div><span class="lab">${R}</span><span class="bat">${RV}</span></div></div>`}
+// Le due corse dopo (fase 2).
+function nextBlock(s,d,g,now){const t=T(),r=next3(s,d,g,now);if(!r)return '';
   const nx=r.slice(1,3).map(x=>`<div class="cell edge"><span class="lab">${x.dom?cap(t.tomorrow):cap(t.wait(x.wait))}</span><span class="val">${hm(x.t)}</span></div>`).join('');
-  return big+(nx?`<div class="g2 nx">${nx}</div>`:'')}
-// Preferiti: capsule in cima al pannello, un tocco per passare da una fermata all'altra.
+  return nx?`<div class="g2 nx">${nx}</div>`:''}
+// Preferiti: capsule nella fase 2 del pannello, un tocco per passare da una fermata all'altra.
 function favsHTML(s){const t=T();if(!prefs.length)return '';
   return `<div class="favs" role="group" aria-label="${t.favAria}">`+prefs.map(n=>`<button class="fav${n===s.name?' on':''}${n===appena?' nuova':''}" type="button" data-fav="${esc(n)}" aria-pressed="${n===s.name}">${STELLA}${esc(corto(n))}</button>`).join('')+
     `<button class="fav add" type="button" id="favAdd" aria-label="${t.favNew}">＋</button></div>`}
 // Riquadro "a piedi": percorso vero se c'è, altrimenti linea d'aria (× 1,3 per le curve, 75 m al minuto).
 function walkHTML(r){const t=T();
-  if(geo&&geo.stato!=='near')return geoMsg();
+  if(geo&&geo.stato!=='near')return '';   // il messaggio della posizione sta già nella fase 1
   if(!r)return '';
   if(!r.vicino)return `<p class="far">${t.farBox(`<b>${distTxt(r.d)}</b>`)}</p>`;
   const rt=r.route,min=rt?rt.min:Math.max(1,Math.ceil(r.d*1.3/75)),m=rt?rt.metri:r.d;
   return `<div class="g2"><div class="cell"><span class="lab"><i class="me"></i>${rt?t.walkOn:t.walkLab}</span><span class="val">${min} min</span></div><div class="cell"><span class="lab">${rt?t.roadLab:t.distLab}</span><span class="val">${distTxt(m)}</span></div></div>`}
 
 let prima={};   // ultimo pannello disegnato: per animare solo i cambiamenti veri
+const copiaT=[0,0];   // timer della scritta del pulsante Copia
 function render(g,now){const t=T();
   $('grab').hidden=sel==null;$('mode').hidden=sel==null;   // senza fermata non servono
   if(sel==null){   // prima apertura: nessuna fermata ancora
     $('out').innerHTML=`<div class="pan first"><h2>${t.where}</h2>${geoMsg()}`+
-      (navigator.geolocation?`<button class="btn primary loc${geo&&geo.stato==='wait'?' cerca':''}" id="useLoc" type="button"><span class="pinw">${PIN}</span>${t.useLoc}</button>`:'')+
+      (navigator.geolocation?`<button class="btn primary loc${geo&&geo.stato==='wait'?' cerca" aria-disabled="true':''}" id="useLoc" type="button"><span class="pinw">${PIN}</span>${t.useLoc}</button>`:'')+
       `<button class="lnk" id="fromList" type="button">${t.fromList}</button></div>`;
-    $('more').innerHTML='';tend.chiudi();return}
+    $('more').innerHTML='';$('orari').hidden=true;pannello.chiudi();return}
   const s=STOPS[sel],day=dayLabel(g);let note='';
   if(g.k==='NO')note=t.noService(festName(g.fest));
   else if(g.fest)note=t.holiday(festName(g.fest));
@@ -114,72 +117,86 @@ function render(g,now){const t=T();
   const fav=prefs.includes(s.name);
   // La fila dei preferiti resta dove l'avevi fatta scorrere, anche se il pannello viene ridisegnato.
   const scorsi=$('out').querySelector('.favs')?.scrollLeft||0;
-  $('out').innerHTML=`<div class="pan">${favsHTML(s)}<div class="pstop"><h2 title="${esc(s.name)}">${esc(s.name)}</h2>`+
+  // Dove si trova adesso il riquadro scuro della direzione (anche a metà di uno scorrimento): il nuovo parte da lì.
+  const vecchio=prima.sel===sel?$('pdir'):null,tr=vecchio?getComputedStyle(vecchio,'::before').transform:'none';
+  const daX=vecchio?(tr==='none'?0:new DOMMatrix(tr).m41):null;
+  // Il pannello è in ordine di importanza: il foglio, a seconda di quanto è tirato su, ne mostra solo l'inizio.
+  // Fase 1 (all'apertura): nome, direzione e prossimo filobus, più gli avvisi che non si possono perdere
+  // (posizione cercata o lontana, giorno senza servizio, giorno o ora scelti a mano). Il segno .f1 chiude la fase 1.
+  // Fase 2: corse dopo, a piedi, avvisi del giorno, preferiti, "Tutti gli orari" e "Altro giorno".
+  $('out').innerHTML=`<div class="pan"><div class="pstop"><h2 title="${esc(s.name)}">${esc(s.name)}</h2>`+
     `<button class="star${appena===s.name?' pop':''}" id="star" type="button" aria-pressed="${fav}" aria-label="${fav?t.favRemove:t.favAdd}">${STELLA}</button><button class="btn" id="chg" type="button">${t.change}</button></div>`+
-    `<p class="sub">${esc(t.at(day,hm(now)))}</p>`+walkHTML(rispetto(s))+
-    (note?`<p class="note">${note}</p>`:'')+
+    (custom?`<p class="sub">${esc(t.at(day,hm(now)))}</p>`:'')+(geo&&geo.stato!=='near'?geoMsg():'')+
+    (note&&g.k==='NO'?`<p class="note">${note}</p>`:'')+
     `<div class="g2 dirs" id="pdir" data-on="${eff}" role="group" aria-label="${t.dirAria}">${dirBtn(s,'E',g,now,eff)}${dirBtn(s,'C',g,now,eff)}</div>`+
-    bigBlock(s,eff,g,now)+
-    (miss.length?`<p class="few">${t.notePrefix}${miss.join('; ')}.</p>`:'')+
+    bigBlock(s,eff,g,now)+`<i class="f1"></i>`+
+    nextBlock(s,eff,g,now)+walkHTML(rispetto(s))+
+    (note&&g.k!=='NO'?`<p class="note">${note}</p>`:'')+
+    (miss.length?`<p class="few">${t.notePrefix}${miss.join('; ')}.</p>`:'')+favsHTML(s)+
     `<div class="g2"><button class="lnk" id="allBtn" type="button">${t.allTimes}</button><button class="lnk" id="dayBtn" type="button">${t.otherDay}</button></div></div>`;
   const fila=$('out').querySelector('.favs');if(fila)fila.scrollLeft=scorsi;
-  // Il riquadro scuro parte dalla direzione di prima e scivola sulla nuova (il pannello viene ridisegnato).
-  if(prima.sel===sel&&prima.eff&&prima.eff!==eff){const c=$('pdir');c.dataset.on=prima.eff;c.offsetWidth;c.dataset.on=eff}
+  // Il riquadro scuro riparte da dove si trovava e scivola sulla direzione scelta (il pannello viene ridisegnato).
+  // Toccando E-C-E in fretta torna indietro da metà strada, senza saltare.
+  if(daX!=null){const c=$('pdir');c.style.setProperty('--da',daX+'px');c.offsetWidth;c.style.removeProperty('--da')}
   // Numeri nuovi in dissolvenza solo se cambia fermata, direzione o la corsa in arrivo (non a ogni minuto).
   const firma=`${sel}|${eff}|${$('out').querySelector('.bat')?.textContent||''}|${g.k}`;
   if(prima.firma&&prima.firma!==firma)$('out').querySelectorAll('.big,.g2.nx').forEach(e=>e.classList.add('fresh'));
   prima={sel,eff,firma};
-  if(appena){$('out').querySelector('.fav.nuova')?.scrollIntoView({block:'nearest',inline:'nearest'});appena=null}
-  if(tend.aperto())renderTend(s,eff,g,now);
+  // preferito appena aggiunto: la fila scorre fino a mostrarlo (solo in orizzontale, il foglio resta fermo)
+  if(appena){const n=$('out').querySelector('.fav.nuova');if(n&&fila){const d=n.getBoundingClientRect().right-fila.getBoundingClientRect().right;if(d>0)fila.scrollLeft+=d+16}appena=null}
+  renderOrari(s,eff,g,now);
   $('more').innerHTML=`<div class="mode" style="margin-top:14px"><button class="btn cp" id="copy" type="button"><span class="cpl">${t.copy}</span></button><span id="copied" role="status"></span></div>`;
   $('copy').addEventListener('click',()=>{
     const line=d=>{const r=next3(s,d,g,now);if(!r)return '';return `→ ${d==='E'?'Ecotekne':'City Terminal'}: `+r.map(x=>`${hm(x.t)} (${fmtWait(x.wait)})${x.dom?` (${t.tomorrow})`:''}`).join(' · ')};
     const txt=[`${s.name} · ${t.at(day,hm(now))}`,line('E'),line('C')].filter(Boolean).join('\n');
     // Riuscita: la scritta del pulsante diventa "Copiato ✓" con una dissolvenza e dopo poco torna com'era.
     // Il messaggio per i lettori di schermo resta in #copied (nascosto alla vista).
-    const scritta=(testo)=>{const l=$('copy')?.querySelector('.cpl');if(!l)return;l.classList.add('via');setTimeout(()=>{l.textContent=testo;l.classList.remove('via')},100)};
-    navigator.clipboard.writeText(txt).then(()=>{$('copied').textContent=t.copied;$('copied').classList.add('sr');scritta(t.copiedBtn);setTimeout(()=>scritta(t.copy),1800)},
+    // Toccando più volte vale l'ultimo tocco: i timer di prima si annullano.
+    const scritta=(testo)=>{const l=$('copy')?.querySelector('.cpl');if(!l)return;l.classList.add('via');clearTimeout(copiaT[0]);copiaT[0]=setTimeout(()=>{l.textContent=testo;l.classList.remove('via')},100)};
+    navigator.clipboard.writeText(txt).then(()=>{$('copied').textContent=t.copied;$('copied').classList.add('sr');scritta(t.copiedBtn);clearTimeout(copiaT[1]);copiaT[1]=setTimeout(()=>scritta(t.copy),1800)},
       ()=>{$('copied').classList.remove('sr');$('copied').textContent=t.copyFail});
   });
 }
 function sceltaDir(e){const b=e.target.closest('button[data-dir]');if(!b)return false;
   dir=b.dataset.dir;try{localStorage.setItem('s13-direzione',dir)}catch(e){}lastKey='';tick();return true}
-function altroGiorno(){if(!custom)$('other').click();$('mode').scrollIntoView({block:'center'})}
+const liscio=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+function altroGiorno(){if(!custom)$('other').click();pannello.apri();$('mode').scrollIntoView({block:'center',behavior:liscio()})}
 $('out').addEventListener('click',e=>{if(sceltaDir(e))return;const b=e.target.closest('button');if(!b)return;
   if(b.dataset.fav){const i=STOPS.findIndex(s=>s.name===b.dataset.fav);if(i>=0&&i!==sel)pick(i)}
   else if(b.id==='star'){const n=STOPS[sel].name,via=prefs.includes(n);prefs=via?prefs.filter(x=>x!==n):[...prefs,n].slice(-8);appena=via?null:n;salvaPrefs();lastKey='';tick();$('star').focus({preventScroll:true})}
   else if(b.id==='chg'||b.id==='favAdd'||b.id==='fromList')cambia.apri();
-  else if(b.id==='useLoc')locate(true);
-  else if(b.id==='allBtn')tend.apri();
+  else if(b.id==='useLoc'){if(!(geo&&geo.stato==='wait'))locate(true)}   // mentre cerca, un secondo tocco non fa niente
+  else if(b.id==='allBtn'){pannello.apri();$('sheet').scrollTo({top:$('orari').offsetTop-12,behavior:liscio()});$('orariT').focus({preventScroll:true})}
   else if(b.id==='dayBtn')altroGiorno()});
 
-// --- Tendina: tutti gli orari del giorno per la direzione scelta, raggruppati per ora ---
+// --- Tutti gli orari del giorno, sotto il pannello (si vedono tirandolo su), raggruppati per ora ---
+// Partono dall'ora attuale; le ore già passate si aprono con un pulsante. Se sono passate tutte, si vedono tutte.
+let primeAperte=false,orariK='';
 function hoursHTML(s,d,g,now){const t=T(),tt=times(s,d,g);
   if(!tt||!tt.length)return `<p class="empty">${t.none}</p>`;
   const nx=tt.find(x=>x>=now),ore=new Map();
   for(const x of tt){const h=Math.floor(x/60);if(!ore.has(h))ore.set(h,[]);ore.get(h).push(x)}
-  return [...ore].map(([h,xs])=>{const cls=xs[xs.length-1]<now?'past':h===Math.floor(now/60)?'now':'';
-    return `<div class="hr ${cls}"><i>${String(h%24).padStart(2,'0')}</i><p>${xs.map(x=>`<span class="${x===nx?'nx':x<now?'gone':''}">${String(x%60).padStart(2,'0')}</span>`).join('')}</p></div>`}).join('')}
-function renderTend(s,eff,g,now){const t=T(),day=dayLabel(g);
-  $('tendT').textContent=s.name;$('tsub').textContent=t.all(day);
-  $('tdir').setAttribute('aria-label',t.dirAria);$('tdir').dataset.on=eff;$('tdir').innerHTML=dirBtn(s,'E',g,now,eff)+dirBtn(s,'C',g,now,eff);
-  const prima=$('hours').dataset.k!==`${sel}|${eff}|${g.k}`;$('hours').dataset.k=`${sel}|${eff}|${g.k}`;
-  $('hours').innerHTML=hoursHTML(s,eff,g,now);
-  // all'apertura (o cambiando fermata o direzione) gli orari partono dall'ora della prossima corsa
-  if(prima){const r=$('hours').querySelector('.nx')?.closest('.hr')||$('hours').querySelector('.now');$('hours').scrollTop=r?r.offsetTop-$('hours').offsetTop-6:0}}
-const tend=creaFoglio({el:'tend',dim:'tdim',cima:'ttop',chiudi:'tclose',titolo:'tendT',maniglia:'grab',
-  quandoApre:()=>{$('hours').dataset.k='';lastKey='';tick();manigliaVista()}});
+  let righe=[...ore];const dopo=righe.filter(([h,xs])=>xs[xs.length-1]>=now);
+  const nascoste=!primeAperte&&dopo.length&&dopo.length<righe.length;
+  if(nascoste)righe=dopo;
+  return (nascoste?`<button class="lnk prima" id="prima" type="button">${t.earlier(String(righe[0][0]%24).padStart(2,'0')+':00')}</button>`:'')+
+    righe.map(([h,xs])=>{const cls=xs[xs.length-1]<now?'past':h===Math.floor(now/60)?'now':'';
+    return `<div class="hr ${cls}" data-h="${h}"><i>${String(h%24).padStart(2,'0')}</i><p>${xs.map(x=>`<span class="${x===nx?'nx':x<now?'gone':''}">${String(x%60).padStart(2,'0')}</span>`).join('')}</p></div>`}).join('')}
+function renderOrari(s,eff,g,now){const k=`${sel}|${eff}|${g.k}|${g.dow}`;
+  if(k!==orariK){orariK=k;primeAperte=false}   // altra fermata, direzione o giorno: le ore passate tornano chiuse
+  $('orari').hidden=false;$('orariT').textContent=T().all(dayLabel(g));
+  $('hours').innerHTML=hoursHTML(s,eff,g,now)}
+$('hours').addEventListener('click',e=>{if(!e.target.closest('#prima'))return;primeAperte=true;lastKey='';tick();$('orariT').focus({preventScroll:true})});
+// Il pannello della fermata è un foglio unico: tirato su (da qualsiasi punto) mostra anche tutti gli orari.
+const pannello=creaPannello({sheet:'sheet',dim:'tdim',maniglia:'grab',osserva:['update','install','out'],
+  attivo:()=>sel!=null,bordo:bordoMappa,quandoApre:()=>manigliaVista()});
 // Suggerimento, una volta sola: alla prima apertura il pannello sale di poco e torna giù, per far capire
-// che la maniglia si tira su. Non parte se tocchi lo schermo prima, se hai già aperto la tendina o con "riduci movimento".
+// che si tira su. Non parte se tocchi lo schermo prima, se l'hai già aperto o con "riduci movimento".
 const manigliaVista=()=>{try{localStorage.setItem('s13-maniglia','1')}catch(e){}};
 function suggerimento(){let visto=true;try{visto=localStorage.getItem('s13-maniglia')==='1'}catch(e){}
   if(visto||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   let toccato=false;addEventListener('pointerdown',()=>{toccato=true},{once:true});
-  setTimeout(()=>{if(toccato||sel==null||tend.aperto()||cambia.aperto()||scrollY>40)return;
-    document.querySelector('.sheet').animate([{transform:'translateY(0)'},{transform:'translateY(-18px)',offset:.4},{transform:'translateY(0)'}],
-      {duration:700,easing:'cubic-bezier(0.77, 0, 0.175, 1)'});manigliaVista()},1400)}
-$('tdir').addEventListener('click',sceltaDir);
-$('tday').addEventListener('click',()=>{tend.chiudi();altroGiorno()});
+  setTimeout(()=>{if(toccato||sel==null||pannello.aperto()||cambia.aperto())return;pannello.suggerisci();manigliaVista()},1400)}
 
 // --- Foglio "Cambia fermata": ricerca, "Vicino a me", linea in verticale con la distanza da te ---
 function hint(s){const t=T(),h=[];
@@ -200,13 +217,19 @@ $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();con
 $('vline').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b){pick(+b.dataset.i);cambia.chiudi()}});
 if(navigator.geolocation)$('near').addEventListener('click',()=>{cambia.chiudi();locate(true)});else $('near').hidden=true;
 
+// Ridisegnando il pannello i pulsanti vengono sostituiti da pulsanti nuovi. Se uno era attivo (tastiera, lettore di
+// schermo), si riattiva quello nuovo uguale, invece di tornare all'inizio della pagina (anche a ogni cambio di minuto).
+function conFuoco(ridisegna){const a=document.activeElement,box=['out','more','orari'].map($).find(b=>b.contains(a)&&b!==a);
+  const q=!box?null:a.id?'#'+CSS.escape(a.id):a.dataset.dir?`[data-dir="${a.dataset.dir}"]`:a.dataset.fav?`[data-fav="${CSS.escape(a.dataset.fav)}"]`:null;
+  ridisegna();
+  if(q&&!box.contains(a)){const b=box.querySelector(q);if(b&&!b.disabled)b.focus({preventScroll:true})}}
 function tick(){
   const n=romeNow();
   $('clk').textContent=hm(n.min);
   const g=custom?custom.day:n.day,now=custom?custom.min:n.min;
   $('modeTxt').textContent=custom?T().modeCustom:T().modeNow;
   const key=lang+'|'+sel+'|'+g.dow+'|'+g.k+'|'+g.fest+'|'+now+'|'+JSON.stringify(geo)+'|'+(pos?pos.lat+','+pos.lon:'')+'|'+prefs.join(',');
-  if(key!==lastKey){lastKey=key;render(g,now)}
+  if(key!==lastKey){lastKey=key;conFuoco(()=>render(g,now))}
 }
 // Applica la lingua ai testi fissi della pagina (attributi data-t, data-tp, data-ta).
 function applyLang(){const t=T();document.documentElement.lang=lang;
@@ -219,7 +242,8 @@ $('langTg').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 // Tema chiaro/scuro: senza una scelta salvata segue il telefono (js/tema.js lo applica già all'apertura).
 const scuroTel=matchMedia('(prefers-color-scheme: dark)');
 function temaAttuale(){let v=null;try{v=localStorage.getItem('s13-tema')}catch(e){}return v==='light'||v==='dark'?v:(scuroTel.matches?'dark':'light')}
-function showTema(){const v=temaAttuale();$('themeTg').dataset.on=v==='dark'?'2':'1';$('themeTg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tema===v))}
+// Barra in alto del telefono dello stesso colore della mappa (grigio chiaro o scuro).
+function showTema(){const v=temaAttuale();document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=v==='dark'?'#181c24':'#e6e9ee');$('themeTg').dataset.on=v==='dark'?'2':'1';$('themeTg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tema===v))}
 $('themeTg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   try{localStorage.setItem('s13-tema',b.dataset.tema)}catch(e){}
   // I colori sfumano dal vecchio tema al nuovo (250 ms) dove il browser lo permette; altrimenti cambiano subito.

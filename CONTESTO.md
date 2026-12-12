@@ -32,7 +32,7 @@ Caso di prova usato per verificare che i calcoli siano giusti: **Porta Napoli, g
 - **Pannello della fermata**: minuti a piedi e metri di strada, direzione scelta (verso Ecotekne o City Terminal, con l'attesa di entrambe nei due bottoni), tra quanti minuti passa il prossimo filobus, a che ora, e le due corse dopo; se oggi non bastano, completa con quelle di domani.
 - **Fermate preferite** con la stella, da cambiare con un tocco.
 - **"Cambia fermata"**: ricerca che capisce anche nomi abbreviati o scritti male (es. "porta bapoli"), linea in verticale con la distanza da te.
-- **Tutti gli orari del giorno** in una tendina da tirare su, raggruppati per ora come ai cartelli delle fermate.
+- **Pannello a tre fasi**: all'apertura è basso e mostra solo il necessario (fermata, direzione, prossimo filobus); tirandolo su compaiono le corse dopo, i minuti a piedi e i preferiti, poi copre lo schermo con **tutti gli orari del giorno**, raggruppati per ora come ai cartelli delle fermate.
 - Scelta di un altro giorno o di un'altra ora, pulsante per copiare il risultato.
 - Orari ufficiali SGM 2026/27 per quattro tipi di giorno: lunedì-giovedì, venerdì, sabato, domenica e festivi. Riconosce da sola i festivi nazionali (es. Natale, Pasquetta) e usa l'orario della domenica.
 - Avvisi per venerdì, sabato, domenica e festivi; in fondo alla pagina cita la fonte (sito SGM).

@@ -2,6 +2,8 @@
 // Stato della rete, messaggio di installazione, service worker e pulsante "Aggiorna".
 import {T} from './testi.js';
 const $=id=>document.getElementById(id);
+// Chiude una barra ("Installa") con una breve dissolvenza invece di farla sparire di colpo.
+const chiudiBarra=el=>{el.classList.add('via');setTimeout(()=>{el.classList.add('hide');el.classList.remove('via')},150)};
 
 // Indicatore in fondo alla pagina: online / offline.
 export function net(){const on=navigator.onLine;$('net').textContent=on?T().netOn:T().netOff;$('net').classList.toggle('off',!on)}
@@ -13,9 +15,9 @@ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.sta
 let dismissed=false;try{dismissed=localStorage.getItem('s13-install-no')==='1'}catch(e){}
 let deferred=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed)$('install').classList.remove('hide')});
-$('installBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('install').classList.add('hide')});
-$('installNo').addEventListener('click',()=>{$('install').classList.add('hide');try{localStorage.setItem('s13-install-no','1')}catch(e){}});
-addEventListener('appinstalled',()=>$('install').classList.add('hide'));
+$('installBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;chiudiBarra($('install'))});
+$('installNo').addEventListener('click',()=>{chiudiBarra($('install'));try{localStorage.setItem('s13-install-no','1')}catch(e){}});
+addEventListener('appinstalled',()=>chiudiBarra($('install')));
 const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 if(ios&&!standalone&&!dismissed){$('installTxt').dataset.t='installIos';$('installBtn').classList.add('hide');$('installNo').dataset.t='ok';applyLang();$('install').classList.remove('hide')}
 if('serviceWorker' in navigator&&location.protocol!=='file:'){

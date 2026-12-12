@@ -38,7 +38,7 @@ export const L={
   change:'Cambia',walkOn:'A piedi',roadLab:'Di strada',walkLab:'A piedi, circa',distLab:'In linea d\'aria',dirAria:'Direzione',notHere:'qui non passa',
   nextIn:'Prossimo filobus tra',passAt:'Passa alle',firstLab:'Prima corsa',dayLab:'Giorno',allTimes:'Tutti gli orari',otherDay:'Altro giorno',otherDayTime:'Altro giorno o ora',close:'Chiudi',
   notePrefix:'Nota: ',copy:'Copia gli orari',copied:'Copiato.',copiedBtn:'Copiato ✓',copyFail:'Copia non riuscita.',
-  all:day=>`Tutti gli orari di ${day} a questa fermata`},
+  all:day=>`Tutti gli orari di ${day} a questa fermata`,earlier:h=>`Corse prima delle ${h}`},
  en:{days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],festDay:'public holiday',
   hol:{'Capodanno':'New Year\'s Day','Epifania':'Epiphany','Pasquetta':'Easter Monday','Festa della Liberazione':'Liberation Day','Festa dei Lavoratori':'Labour Day','Festa della Repubblica':'Republic Day','Ferragosto':'Ferragosto (Assumption Day)','Ognissanti':'All Saints\' Day','Immacolata':'Immaculate Conception','Natale':'Christmas Day','Santo Stefano':'St Stephen\'s Day','Sant\'Oronzo':'Sant\'Oronzo (Lecce\'s patron saint)'},
   update:'An updated version of the timetable is available.',reload:'Update',
@@ -76,7 +76,7 @@ export const L={
   change:'Change',walkOn:'On foot',roadLab:'Walking distance',walkLab:'On foot, about',distLab:'As the crow flies',dirAria:'Direction',notHere:'no service here',
   nextIn:'Next bus in',passAt:'Departs at',firstLab:'First bus',dayLab:'Day',allTimes:'All times',otherDay:'Other day',otherDayTime:'Other day or time',close:'Close',
   notePrefix:'Note: ',copy:'Copy times',copied:'Copied.',copiedBtn:'Copied ✓',copyFail:'Copy failed.',
-  all:day=>`All ${day} times at this stop`}
+  all:day=>`All ${day} times at this stop`,earlier:h=>`Times before ${h}`}
 };
 // Lingua: quella salvata con il pulsante IT/EN, altrimenti quella del telefono.
 export let lang='it';

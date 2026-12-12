@@ -1,13 +1,14 @@
 /* S13 LINE: stile della pagina principale (index.html). Colori e carattere stanno in base.css. */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip}
+/* La pagina non scorre: scorre solo il foglio, quando è aperto. */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font)}
 :root{--padt:max(12px,env(safe-area-inset-top));--side:max(4vw,16px);--maph:calc(300px + var(--padt));
   --mapg:light-dark(#e6e9ee,#181c24);--maps:light-dark(#ffffff,#2a303b)}
 @media(min-width:700px){:root{--maph:calc(380px + var(--padt))}}
-.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:var(--padt) max(var(--side),env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(var(--side),env(safe-area-inset-left))}
 /* Mappa di sfondo in alto (strade OpenStreetMap salvate nel sito). Il foglio con il pannello le sale sopra. */
-.map{position:absolute;left:0;right:0;top:0;height:var(--maph);overflow:hidden;background:var(--mapg);pointer-events:none}
+.map{position:fixed;left:0;right:0;top:0;bottom:0;overflow:hidden;background:var(--mapg);pointer-events:none}
 .map svg{position:absolute;inset:0;width:100%;height:100%}
 .mg{fill:var(--mapg)}
 .ms{fill:none;stroke:var(--maps);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -20,18 +21,30 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);ov
 .mw{fill:none;stroke:var(--blue);stroke-width:4;stroke-dasharray:.5 7;stroke-linecap:round;stroke-linejoin:round}
 .mh{fill:var(--blue);opacity:.18}
 .mi{fill:var(--blue);stroke:#fff;stroke-width:3.5}
-.osm{position:absolute;right:8px;bottom:34px;font-size:10px;color:var(--mute);background:var(--mapg);padding:1px 5px;border-radius:6px}
+.osm{position:absolute;right:8px;bottom:calc(var(--coperto,28px) + 6px);font-size:10px;color:var(--mute);background:var(--mapg);padding:1px 5px;border-radius:6px}
 /* Foglio: tutto il contenuto sotto l'intestazione, con gli angoli in alto arrotondati sopra la mappa. */
-.sheet{position:relative;background:var(--bg);border-radius:24px 24px 0 0;margin:calc(var(--maph) - var(--padt) - 44px - 28px) calc(-1 * var(--side)) 0;padding:4px var(--side) 0}
+.sheet{position:fixed;z-index:11;left:0;right:0;top:var(--ttop);bottom:0;max-width:720px;margin:0 auto;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -6px 24px #0000001a;
+  padding:4px max(var(--side),env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(var(--side),env(safe-area-inset-left));
+  overflow:hidden;overscroll-behavior:contain;touch-action:none;will-change:transform;
+  transform:translateY(calc(var(--maph) - 28px - var(--ttop)))}   /* posizione da chiuso; poi la calcola js/foglio.js */
+/* Foglio unico: chiuso si tira su da qualsiasi punto; aperto scorre, e si chiude tirandolo giù dall'inizio. */
+.sheet.su{overflow-y:auto;touch-action:pan-y}
+.sheet .favs{touch-action:pan-x}
+.sheet.su .favs{touch-action:auto}
+.sheet.tira{-webkit-user-select:none;user-select:none}
+.sbp{position:fixed;bottom:0;left:0;width:0;height:env(safe-area-inset-bottom);pointer-events:none}
 /* Maniglia del pannello: tirala su (o toccala) per aprire la tendina con tutti gli orari. */
-.grab{all:unset;display:block;width:100%;height:22px;margin-bottom:-6px;cursor:grab;touch-action:none;position:relative}
+.grab{all:unset;display:block;width:100%;height:22px;margin-bottom:-6px;cursor:grab;position:sticky;top:-4px;z-index:3;background:var(--bg)}
 .grab span,.tgrab span{display:block;width:40px;height:5px;border-radius:3px;background:var(--rule);margin:8px auto 0}
 .grab:focus-visible span{outline:3px solid var(--blue);outline-offset:3px}
 .grab[hidden]{display:none}
-/* Tendina: sale fino a lasciare una striscia di mappa; sotto, la mappa si scurisce un po'. */
+/* La maniglia si vede piccola ma si prende con il pollice: la zona da toccare è alta 48 px. */
+.grab::before{content:"";position:absolute;left:0;right:0;top:-18px;bottom:-8px}
+/* Fogli (pannello aperto e "Cambia fermata"): salgono fino a lasciare una striscia di mappa, che si scurisce un po'. */
 :root{--ttop:calc(var(--padt) + 56px)}
 html.tend-on{overflow:hidden}
 .tdim{position:fixed;inset:0;z-index:20;background:#00000059}
+#tdim{z-index:10}
 .tend{position:fixed;left:0;right:0;bottom:0;top:var(--ttop);z-index:21;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -10px 30px #00000026;
   display:flex;flex-direction:column;gap:10px;padding:0 var(--side) max(16px,env(safe-area-inset-bottom));max-width:720px;margin:0 auto;will-change:transform}
 .tend[hidden],.tdim[hidden]{display:none}
@@ -41,7 +54,10 @@ html.tend-on{overflow:hidden}
 .thead h2{flex:1;margin:0;font-size:24px;font-weight:800;line-height:1.15;outline:none}
 .ttop .sub{margin:2px 0 0}
 /* Orari per ora, come ai cartelli delle fermate: ora a sinistra, minuti a destra. */
-.hours{flex:1;overflow-y:auto;overscroll-behavior:contain;font-variant-numeric:tabular-nums;margin:0 calc(-1 * var(--side));padding:0 var(--side)}
+.orari{max-width:560px;margin-top:22px}
+.orari h2{margin:0 0 4px;font-size:20px;font-weight:800;line-height:1.2;outline:none}
+.orari .prima{width:100%;margin:6px 0}
+.hours{font-variant-numeric:tabular-nums}
 .hr{display:grid;grid-template-columns:44px 1fr;align-items:center;border-top:1px solid var(--rule);min-height:42px;padding:3px 0}
 .hr:first-child{border-top:0}
 .hr i{font-style:normal;font-size:20px;font-weight:800}
@@ -51,9 +67,9 @@ html.tend-on{overflow:hidden}
 .hr .gone{font-weight:500}
 .hr.now i{color:var(--red)}
 .hr .nx{background:var(--red);color:#fff}
-.tend .lnk{flex:none}
 /* Intestazione: marchio, ora, interruttori lingua (bandiere) e tema (sole/luna). */
-header{display:flex;align-items:center;gap:8px;height:44px}
+header.top{position:fixed;z-index:2;top:0;left:0;right:0;max-width:1100px;margin:0 auto;box-sizing:border-box;height:calc(var(--padt) + 44px);
+  padding:var(--padt) max(var(--side),env(safe-area-inset-right)) 0 max(var(--side),env(safe-area-inset-left));display:flex;align-items:center;gap:8px}
 h1.brand{display:flex;align-items:center;gap:7px;margin:0;font-size:20px;line-height:1;font-weight:800;letter-spacing:.01em}
 .badge{background:var(--red);color:#fff;font-weight:800;font-size:16px;line-height:1;padding:9px 9px;border-radius:10px}
 /* "LINE" resta nel titolo per i lettori di schermo (S13 LINE), ma non si vede: in alto c'è poco spazio. */
@@ -77,10 +93,13 @@ h1.brand{display:flex;align-items:center;gap:7px;margin:0;font-size:20px;line-he
 #mode{margin-top:18px}
 .mode{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:var(--mute);font-size:14px}
 .mode select,.mode input{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
-.btn{font:inherit;font-size:15px;font-weight:600;padding:9px 14px;min-height:44px;border-radius:10px;border:2px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn{font:inherit;font-size:15px;font-weight:600;padding:9px 14px;min-height:44px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
 @media(hover:hover) and (pointer:fine){.btn:hover,.lnk:hover{border-color:var(--ink)}}   /* solo col mouse: sul telefono resterebbe acceso dopo il tocco */
 .btn:focus-visible{outline:3px solid var(--blue)}
 .btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+/* Pulsante in attesa (es. "Usa la mia posizione" mentre cerca): più chiaro e non si abbassa. */
+.btn[aria-disabled=true]{opacity:.6;cursor:default}
+.btn[aria-disabled=true]:active{transform:none}
 .geo{margin:8px 0 0;font-weight:600;color:var(--mute)}
 .note{background:var(--soft);border-left:5px solid var(--amber);padding:10px 14px;margin:14px 0 0;border-radius:6px}
 .boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:16px}
@@ -111,6 +130,8 @@ h1.brand{display:flex;align-items:center;gap:7px;margin:0;font-size:20px;line-he
 .pstop h2{flex:1;margin:0;font-size:clamp(23px,6vw,34px);line-height:1.1;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pstop .btn{min-height:44px}
 .pan>.sub{margin:-6px 0 0}
+/* Fine della fase 1 del foglio (js/foglio.js la usa per sapere fin dove mostrarlo): non occupa spazio. */
+.f1{display:block;height:0;margin-bottom:-10px}
 .pan .note,.pan .geo{margin:0}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cell{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:9px 14px;border-radius:12px;background:var(--soft);min-height:58px;text-align:left;min-width:0}
@@ -123,8 +144,8 @@ h1.brand{display:flex;align-items:center;gap:7px;margin:0;font-size:20px;line-he
 button.dirb{font:inherit;color:inherit;border:0;cursor:pointer;width:100%}
 /* Direzione: un solo riquadro scuro che scivola da un bottone all'altro (200 ms), come negli interruttori. */
 .dirs{position:relative;isolation:isolate}
-.dirs::before{content:"";position:absolute;z-index:1;left:0;top:0;bottom:0;width:calc(50% - 4px);border-radius:12px;background:var(--ink);transition:transform 200ms var(--ease-out);pointer-events:none}
-.dirs[data-on="C"]::before{transform:translateX(calc(100% + 8px))}
+.dirs::before{content:"";position:absolute;z-index:1;left:0;top:0;bottom:0;width:calc(50% - 4px);border-radius:12px;background:var(--ink);transform:translateX(var(--da,0px));transition:transform 200ms var(--ease-out);pointer-events:none}
+.dirs[data-on="C"]::before{transform:translateX(var(--da,calc(100% + 8px)))}   /* --da: punto di partenza (js/app.js) */
 .dirs .lab,.dirs .val{position:relative;z-index:2;transition:color 200ms ease}
 button.dirb[aria-pressed=true] .lab,button.dirb[aria-pressed=true] .val{color:var(--bg)}
 button.dirb:disabled{cursor:default;opacity:.55}
@@ -135,7 +156,7 @@ button.dirb:focus-visible,.lnk:focus-visible{outline:3px solid var(--blue);outli
 .bmin{font-size:72px;font-weight:800;line-height:.95;letter-spacing:-.03em;white-space:nowrap}
 .bmin small{font-size:24px;letter-spacing:0;margin:0 6px 0 4px}
 .bmin.t{font-size:52px;letter-spacing:-.02em}
-.bat{font-size:34px;font-weight:800;line-height:1;color:var(--red);margin-top:auto;padding-bottom:6px}
+.bat{font-size:34px;font-weight:800;line-height:1;margin-top:auto;padding-bottom:6px}
 .few{margin:0;padding:0 14px;font-size:13px;color:var(--mute)}
 .pan .empty{padding:6px 14px}
 .lnk{font:inherit;font-size:15px;font-weight:700;color:var(--ink);display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);cursor:pointer;text-align:left}
@@ -160,7 +181,7 @@ button,.ttop,.favs{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .fav:active{transform:scale(.97)}
 .fav:focus-visible,.star:focus-visible,#vline button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 /* Stella accanto al nome: piena = tra i preferiti. */
-.star{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:10px;border:2px solid var(--rule);background:var(--bg);cursor:pointer;transition:transform 160ms var(--ease-out)}
+.star{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--rule);background:var(--bg);cursor:pointer;transition:transform 160ms var(--ease-out)}
 .star:active{transform:scale(.95)}
 .star svg{width:20px;height:20px}
 .star .st{stroke:var(--amber);stroke-width:1.5;stroke-linejoin:round}
@@ -168,7 +189,7 @@ button,.ttop,.favs{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .far{margin:0;background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:600;color:var(--mute)}
 .far b{color:var(--ink);font-weight:800}
 /* Capsula sulla mappa quando la fermata è lontana da te. */
-.away{position:absolute;right:10px;bottom:54px;background:var(--bg);border:1px solid var(--rule);border-radius:99px;padding:4px 10px 4px 8px;font-size:13px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px}
+.away{position:absolute;right:10px;bottom:calc(var(--coperto,28px) + 26px);background:var(--bg);border:1px solid var(--rule);border-radius:99px;padding:4px 10px 4px 8px;font-size:13px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px}
 .away::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 2px #fff}
 .away[hidden]{display:none}
 /* Prima apertura: nessuna fermata scelta. */
@@ -216,6 +237,8 @@ button,.ttop,.favs{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 /* Barre "Aggiorna" e "Installa": quando compaiono scendono piano invece di apparire di colpo (250 ms). */
 .bar{transition:opacity 250ms var(--ease-out),transform 250ms var(--ease-out)}
 @starting-style{.bar{opacity:0;transform:translateY(-8px)}}
+/* Quando si chiudono spariscono in dissolvenza, più rapida dell'entrata (150 ms). */
+.bar.via{opacity:0;transition-duration:150ms}
 /* "Copia gli orari" → "Copiato ✓": la scritta cambia con una breve dissolvenza sfocata (100 + 100 ms). */
 .cpl{display:inline-block;transition:opacity 100ms ease,filter 100ms ease}
 .cpl.via{opacity:0;filter:blur(2px)}
