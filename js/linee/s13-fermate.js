@@ -1,10 +1,11 @@
 // S13 LINE: fermate della linea S13 (si modifica a mano).
 // Gli orari stanno in s13-orari.js, generato da dati/orari_S13.txt.
 
-// [nome mostrato, fermata verso Ecotekne, fermata verso City Terminal, alias, latitudine, longitudine]
+// [nome mostrato, fermata verso Ecotekne, fermata verso City Terminal, alias, latitudine, longitudine, solo arrivo]
 // Coordinate: dati GTFS SGM del Comune di Lecce (luglio 2025, licenza CC BY 4.0). Se la fermata esiste nelle due
 // direzioni è il punto medio tra i due pali. Ecotekne-Campus (non presente nei dati 2025) indicata da Sosa l'11/12/2026.
 // null = posizione non nota (la fermata è esclusa dalla ricerca "Vicino a me").
+// solo arrivo = true: il filobus finisce lì la corsa (esclusa dalla scelta automatica con la posizione).
 export const STOPS=[
 ['City Terminal','City Terminal',null,'foro boario terminal capolinea',40.36211,18.16868],
 ['Calasso','Calasso','Calasso','',40.35992,18.16910],
@@ -20,12 +21,12 @@ export const STOPS=[
 ['Torre Mozza','Torre Mozza',null,'',40.34314,18.14170],
 ['Alvar Aalto','Alvar Aalto',null,'aalto',40.34194,18.12146],
 ['Ospedale Città di Lecce','Ospedale Città di Lecce',null,'ospedale clinica hospital',40.34156,18.12781],
-['Ecotekne-Campus','Ecotekne-Campus',null,'campus',40.33392,18.12257],
+['Ecotekne-Campus','Ecotekne-Campus',null,'campus',40.33392,18.12257,true],
 ['Ecotekne-Economia',null,'Ecotekne-Economia','economia',40.33555,18.11973],
 ['Ecotekne-Fiorini',null,'Ecotekne-Fiorini','fiorini',40.33579,18.11237],
 ['Ecotekne-Ingegneria',null,'Ecotekne-Ingegneria','ingegneria',40.33486,18.11419],
 ['Ecotekne-Isufi',null,'Ecotekne-Ingegneria','isufi',40.33368,18.11666],
 ['Ecotekne-Orto Botanico',null,'Ecotekne-Orto Botanico','orto botanico',40.33497,18.12265]
-].map(([name,E,C,al,lat,lon])=>({name,E,C,al,lat,lon}));
+].map(([name,E,C,al,lat,lon,arr])=>({name,E,C,al,lat,lon,arr:!!arr}));
 // Giorni senza nessuna corsa della S13 (deciso da Sosa: a Sant'Oronzo non passa per tutto il giorno).
 export const NO_SERVICE={'8-26':'Sant\'Oronzo'};

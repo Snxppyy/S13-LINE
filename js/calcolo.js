@@ -61,9 +61,10 @@ export function search(q){
 // Distanza in metri tra due punti (formula haversine sulla sfera terrestre).
 export function distanza(lat1,lon1,lat2,lon2){const R=6371000,r=Math.PI/180,dLa=(lat2-lat1)*r,dLo=(lon2-lon1)*r;
   const h=Math.sin(dLa/2)**2+Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-// Fermata più vicina a un punto: {i (indice in STOPS), metri}. Salta le fermate senza coordinate.
+// Fermata di partenza più vicina a un punto: {i (indice in STOPS), metri}.
+// Salta le fermate senza coordinate e quelle di solo arrivo (es. Ecotekne-Campus).
 export function piuVicina(lat,lon){let best=null;
-  STOPS.forEach((s,i)=>{if(s.lat==null)return;const m=distanza(lat,lon,s.lat,s.lon);if(!best||m<best.metri)best={i,metri:m}});
+  STOPS.forEach((s,i)=>{if(s.lat==null||s.arr)return;const m=distanza(lat,lon,s.lat,s.lon);if(!best||m<best.metri)best={i,metri:m}});
   return best}
 export function romeNow(){
   const p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Rome',weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()))p[x.type]=x.value;

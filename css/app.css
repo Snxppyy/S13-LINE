@@ -38,6 +38,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font)}
 .grab span,.tgrab span{display:block;width:40px;height:5px;border-radius:3px;background:var(--rule);margin:8px auto 0}
 .grab:focus-visible span{outline:3px solid var(--blue);outline-offset:3px}
 .grab[hidden]{display:none}
+/* "App non ufficiale" sempre visibile (regola fissa): piccola e grigia a destra della maniglia, in ogni fase e
+   anche alla prima apertura. Non occupa spazio, resta ferma in cima quando il foglio scorre e non prende i tocchi. */
+.nouff{position:sticky;top:12px;z-index:4;height:0;margin:0;text-align:right;pointer-events:none}   /* 16 px sotto la maniglia */
+.nouff span{display:inline-block;padding-top:4px;transform:translateY(-16px);font-size:11px;font-weight:600;line-height:13px;color:var(--mute);background:var(--bg)}
 /* La maniglia si vede piccola ma si prende con il pollice: la zona da toccare è alta 48 px. */
 .grab::before{content:"";position:absolute;left:0;right:0;top:-18px;bottom:-8px}
 /* Fogli (pannello aperto e "Cambia fermata"): salgono fino a lasciare una striscia di mappa, che si scurisce un po'. */
@@ -192,6 +196,14 @@ button,.ttop,.favs{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .piedi.tardi{background:color-mix(in srgb,var(--amber) 22%,var(--bg))}
 .piedi.tardi>i{background:var(--amber);box-shadow:none}
 .piedi.tardi span{font-weight:500}.piedi.tardi b{font-weight:800}
+/* Fermata di solo arrivo (es. Ecotekne-Campus): riquadro informativo e sezione arrivi in fase 2. */
+.arr-info{gap:4px}
+.arr-txt{margin:0;display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:600;line-height:1.35}
+.arr-txt>i{width:10px;height:10px;border-radius:50%;flex:none;transform:translateY(1px)}
+.arr-txt .E{background:var(--blue)}.arr-txt .C{background:var(--amber)}
+.arr-txt b{font-weight:800}
+.arr-sec{display:flex;flex-direction:column;gap:6px}
+.arr-sec>.lab{padding:0 2px}
 .far{margin:0;background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:600;color:var(--mute)}
 .far b{color:var(--ink);font-weight:800}
 /* Capsula sulla mappa quando la fermata è lontana da te. */

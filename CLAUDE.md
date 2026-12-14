@@ -110,7 +110,7 @@ Progetto deciso con Sosa nel sistema di design https://claude.ai/artifact/E2d4ek
 
 ## Regole fisse
 
-- Niente loghi, nomi grafici o colori ufficiali dell'azienda di trasporto; resta sempre visibile la scritta "App non ufficiale".
+- Niente loghi, nomi grafici o colori ufficiali dell'azienda di trasporto; resta sempre visibile la scritta "App non ufficiale". Nell'app è piccola e grigia a destra della maniglia del pannello (`.nouff`), visibile in tutte le fasi e alla prima apertura (12/12/2026).
 - Va citata la fonte degli orari: "Fonte: sito SGM".
 - Nessun tracking, statistica, pubblicità, cookie o risorsa di terze parti (CDN, font esterni, mappe): tutto è servito dal sito stesso. Se una modifica lo richiederebbe, chiedimelo prima.
 - Se cambia cosa resta salvato sul telefono, aggiorna anche `privacy.html` e la data "Ultimo aggiornamento".

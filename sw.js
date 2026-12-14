@@ -1,6 +1,6 @@
 // Service worker di S13 LINE (modello: build.py lo copia in sw.js): salva l'app sul telefono per usarla offline.
 // La versione cambia da sola quando cambia un file, così il telefono scarica l'aggiornamento.
-const CACHE = 's13-7efa3d3804';
+const CACHE = 's13-ea5eef1b78';
 const FILES = [
   "./",
   "index.html",

@@ -95,6 +95,19 @@ function tuoBus(s,d,g,now,p){const t=T(),r=next3(s,d,g,now);
 function nextBlock(s,d,g,now){const t=T(),r=next3(s,d,g,now);if(!r)return '';
   const nx=r.slice(1,3).map(x=>`<div class="cell edge"><span class="lab">${x.dom?cap(t.tomorrow):cap(t.wait(x.wait))}</span><span class="val">${hm(x.t)}</span></div>`).join('');
   return nx?`<div class="g2 nx">${nx}</div>`:''}
+// Fermata di solo arrivo (es. Ecotekne-Campus): trova la fermata di partenza più vicina e il percorso a piedi.
+let cacheVic={k:'',r:null};
+function partenzaVicina(s){
+  if(!s||!s.arr||s.lat==null)return null;
+  const v=piuVicina(s.lat,s.lon);if(!v)return null;
+  const vs=STOPS[v.i],d=vs.C?'C':'E',k=`${s.name}|${vs.name}`;
+  if(cacheVic.k!==k)cacheVic={k,r:percorsoAPiedi(inMetri(s.lat,s.lon),inMetri(vs.lat,vs.lon))};
+  return {i:v.i,s:vs,d,p:piediMin({d:v.metri,vicino:true,route:cacheVic.r})};
+}
+// Prossimi due arrivi alla fermata di solo arrivo (fase 2).
+function arrBlock(s,d,g,now){const t=T(),r=next3(s,d,g,now);if(!r||!r.length)return '';
+  const nx=r.slice(0,2).map(x=>`<div class="cell edge"><span class="lab">${x.dom?cap(t.tomorrow):cap(t.wait(x.wait))}</span><span class="val">${hm(x.t)}</span></div>`).join('');
+  return `<div class="arr-sec"><span class="lab">${t.nextArr}</span><div class="g2 nx">${nx}</div></div>`}
 // Preferiti: capsule nella fase 2 del pannello, un tocco per passare da una fermata all'altra.
 function favsHTML(s){const t=T();if(!prefs.length)return '';
   return `<div class="favs" role="group" aria-label="${t.favAria}">`+prefs.map(n=>`<button class="fav${n===s.name?' on':''}${n===appena?' nuova':''}" type="button" data-fav="${esc(n)}" aria-pressed="${n===s.name}">${STELLA}${esc(corto(n))}</button>`).join('')+
@@ -143,7 +156,8 @@ function render(g,now){const t=T();
   const eff=times(s,dir,g)===null?(dir==='E'?'C':'E'):dir;
   const unaDir=times(s,'E',g)===null||times(s,'C',g)===null;
   const fav=prefs.includes(s.name);
-  const tuoBusH=tuoBus(s,eff,g,now,piediMin(rispetto(s)));   // "a piedi" nella fase 1, se sei vicino
+  const vic=partenzaVicina(s);
+  const tuoBusH=vic?tuoBus(vic.s,vic.d,g,now,piediMin(rispetto(vic.s))):tuoBus(s,eff,g,now,piediMin(rispetto(s)));   // "a piedi" nella fase 1, se sei vicino
   // La fila dei preferiti resta dove l'avevi fatta scorrere, anche se il pannello viene ridisegnato.
   const scorsi=$('out').querySelector('.favs')?.scrollLeft||0;
   // Dove si trova adesso il riquadro scuro della direzione (anche a metà di uno scorrimento): il nuovo parte da lì.
@@ -152,21 +166,29 @@ function render(g,now){const t=T();
   // Il pannello è in ordine di importanza: il foglio, a seconda di quanto è tirato su, ne mostra solo l'inizio.
   // Fase 1 (all'apertura): nome, direzione e prossimo filobus, più la posizione cercata o lontana e il giorno o l'ora
   // scelti a mano. Il segno .f1 chiude la fase 1. Fase 2: corse dopo, a piedi, preferiti, "Tutti gli orari" e "Altro giorno".
+  // Se la fermata è di solo arrivo (es. Ecotekne-Campus), la fase 1 avvisa subito e mostra la partenza dalla fermata
+  // più vicina con un pulsante per passarci; gli arrivi a questa fermata restano nella fase 2 e in "Tutti gli arrivi".
   // Gli avvisi (giorno, fermata, variazioni) non stanno qui: sono nel foglio della campanella (renderAvvisi).
+  const corpo=vic
+    ?`<div class="cell arr-info"><span class="lab">${t.arrOnly}</span><p class="arr-txt"><i class="${vic.d}"></i><span>${t.arrBoard(esc(vic.s.name),(vic.p.circa?t.about+' ':'')+`${vic.p.min} min · ${distTxt(vic.p.m)}`)}</span></p></div>`+
+      bigBlock(vic.s,vic.d,g,now)+tuoBusH+
+      `<button class="lnk" id="goNear" data-i="${vic.i}" data-gdir="${vic.d}" type="button">${esc(t.goTo(vic.s.name))}</button><i class="f1"></i>`+
+      arrBlock(s,eff,g,now)+(tuoBusH?'':walkHTML(rispetto(s)))+
+      favsHTML(s)+
+      `<div class="g2"><button class="lnk" id="allBtn" type="button">${t.arrTimes}</button><button class="lnk" id="dayBtn" type="button">${t.otherDay}</button></div>`
+    :(unaDir?`<div class="dirs uno" id="pdir" data-on="${eff}" role="group" aria-label="${t.dirAria}">${dirBtn(s,eff,g,now,eff)}</div>`
+      :`<div class="g2 dirs" id="pdir" data-on="${eff}" role="group" aria-label="${t.dirAria}">${dirBtn(s,'E',g,now,eff)}${dirBtn(s,'C',g,now,eff)}</div>`)+
+      bigBlock(s,eff,g,now)+tuoBusH+`<i class="f1"></i>`+
+      nextBlock(s,eff,g,now)+(tuoBusH?'':walkHTML(rispetto(s)))+
+      favsHTML(s)+
+      `<div class="g2"><button class="lnk" id="allBtn" type="button">${t.allTimes}</button><button class="lnk" id="dayBtn" type="button">${t.otherDay}</button></div>`;
   $('out').innerHTML=`<div class="pan"><div class="pstop"><h2 title="${esc(s.name)}">${esc(s.name)}</h2>`+
     `<button class="star${appena===s.name?' pop':''}" id="star" type="button" aria-pressed="${fav}" aria-label="${fav?t.favRemove:t.favAdd}">${STELLA}</button><button class="btn" id="chg" type="button">${t.change}</button></div>`+
-    (custom?`<p class="sub">${esc(t.at(day,hm(now)))}</p>`:'')+(geo&&geo.stato!=='near'?geoMsg():'')+
-    // Se il filobus passa in una sola direzione (capolinea, fermate di Ecotekne...) c'è solo il suo bottone, largo quanto la riga.
-    (unaDir?`<div class="dirs uno" id="pdir" data-on="${eff}" role="group" aria-label="${t.dirAria}">${dirBtn(s,eff,g,now,eff)}</div>`
-      :`<div class="g2 dirs" id="pdir" data-on="${eff}" role="group" aria-label="${t.dirAria}">${dirBtn(s,'E',g,now,eff)}${dirBtn(s,'C',g,now,eff)}</div>`)+
-    bigBlock(s,eff,g,now)+tuoBusH+`<i class="f1"></i>`+
-    nextBlock(s,eff,g,now)+(tuoBusH?'':walkHTML(rispetto(s)))+
-    favsHTML(s)+
-    `<div class="g2"><button class="lnk" id="allBtn" type="button">${t.allTimes}</button><button class="lnk" id="dayBtn" type="button">${t.otherDay}</button></div></div>`;
+    (custom?`<p class="sub">${esc(t.at(day,hm(now)))}</p>`:'')+(geo&&geo.stato!=='near'?geoMsg():'')+corpo+`</div>`;
   const fila=$('out').querySelector('.favs');if(fila)fila.scrollLeft=scorsi;
   // Il riquadro scuro riparte da dove si trovava e scivola sulla direzione scelta (il pannello viene ridisegnato).
   // Toccando E-C-E in fretta torna indietro da metà strada, senza saltare.
-  if(daX!=null){const c=$('pdir');c.style.setProperty('--da',daX+'px');c.offsetWidth;c.style.removeProperty('--da')}
+  if(daX!=null&&$('pdir')){const c=$('pdir');c.style.setProperty('--da',daX+'px');c.offsetWidth;c.style.removeProperty('--da')}
   // Numeri nuovi in dissolvenza solo se cambia fermata, direzione o la corsa in arrivo (non a ogni minuto).
   const firma=`${sel}|${eff}|${$('out').querySelector('.bat')?.textContent||''}|${g.k}`;
   if(prima.firma&&prima.firma!==firma)$('out').querySelectorAll('.big,.g2.nx').forEach(e=>e.classList.add('fresh'));
@@ -176,8 +198,11 @@ function render(g,now){const t=T();
   renderOrari(s,eff,g,now);
   $('more').innerHTML=`<div class="mode" style="margin-top:14px"><button class="btn cp" id="copy" type="button"><span class="cpl">${t.copy}</span></button><span id="copied" role="status"></span></div>`;
   $('copy').addEventListener('click',()=>{
-    const line=d=>{const r=next3(s,d,g,now);if(!r)return '';return `→ ${d==='E'?'Ecotekne':'City Terminal'}: `+r.map(x=>`${hm(x.t)} (${fmtWait(x.wait)})${x.dom?` (${t.tomorrow})`:''}`).join(' · ')};
-    const txt=[`${s.name} · ${t.at(day,hm(now))}`,line('E'),line('C')].filter(Boolean).join('\n');
+    const fmt=r=>r.map(x=>`${hm(x.t)} (${fmtWait(x.wait)})${x.dom?` (${t.tomorrow})`:''}`).join(' · ');
+    const line=(st,d,lbl)=>{const r=next3(st,d,g,now);return r&&r.length?`→ ${lbl}: ${fmt(r)}`:''};
+    const txt=(vic
+      ?[`${s.name} · ${t.at(day,hm(now))}`,line(vic.s,vic.d,`${vic.d==='E'?'Ecotekne':'City Terminal'} (${vic.s.name})`),line(s,eff,t.arrCopy)]
+      :[`${s.name} · ${t.at(day,hm(now))}`,line(s,'E','Ecotekne'),line(s,'C','City Terminal')]).filter(Boolean).join('\n');
     // Riuscita: la scritta del pulsante diventa "Copiato ✓" con una dissolvenza e dopo poco torna com'era.
     // Il messaggio per i lettori di schermo resta in #copied (nascosto alla vista).
     // Toccando più volte vale l'ultimo tocco: i timer di prima si annullano.
@@ -195,6 +220,7 @@ $('out').addEventListener('click',e=>{if(sceltaDir(e))return;const b=e.target.cl
   else if(b.id==='star'){const n=STOPS[sel].name,via=prefs.includes(n);prefs=via?prefs.filter(x=>x!==n):[...prefs,n].slice(-8);appena=via?null:n;salvaPrefs();lastKey='';tick();$('star').focus({preventScroll:true})}
   else if(b.id==='chg'||b.id==='favAdd'||b.id==='fromList')cambia.apri();
   else if(b.id==='useLoc'){if(!(geo&&geo.stato==='wait'))locate(true)}   // mentre cerca, un secondo tocco non fa niente
+  else if(b.id==='goNear'){dir=b.dataset.gdir;try{localStorage.setItem('s13-direzione',dir)}catch(e){}pick(+b.dataset.i)}
   else if(b.id==='allBtn'){pannello.apri();$('sheet').scrollTo({top:$('orari').offsetTop-12,behavior:liscio()});$('orariT').focus({preventScroll:true})}
   else if(b.id==='dayBtn')altroGiorno()});
 
@@ -213,7 +239,7 @@ function hoursHTML(s,d,g,now){const t=T(),tt=times(s,d,g);
     return `<div class="hr ${cls}" data-h="${h}"><i>${String(h%24).padStart(2,'0')}</i><p>${xs.map(x=>`<span class="${x===nx?'nx':x<now?'gone':''}">${String(x%60).padStart(2,'0')}</span>`).join('')}</p></div>`}).join('')}
 function renderOrari(s,eff,g,now){const k=`${sel}|${eff}|${g.k}|${g.dow}`;
   if(k!==orariK){orariK=k;primeAperte=false}   // altra fermata, direzione o giorno: le ore passate tornano chiuse
-  $('orari').hidden=false;$('orariT').textContent=T().all(dayLabel(g));
+  $('orari').hidden=false;$('orariT').textContent=(s.arr?T().allArr:T().all)(dayLabel(g));
   $('hours').innerHTML=hoursHTML(s,eff,g,now)}
 $('hours').addEventListener('click',e=>{if(!e.target.closest('#prima'))return;primeAperte=true;lastKey='';tick();$('orariT').focus({preventScroll:true})});
 // Il pannello della fermata è un foglio unico: tirato su (da qualsiasi punto) mostra anche tutti gli orari.
@@ -234,7 +260,7 @@ function suggerimento(){let visto=true;try{visto=localStorage.getItem('s13-manig
 
 // --- Foglio "Cambia fermata": ricerca, "Vicino a me", linea in verticale con la distanza da te ---
 function hint(s){const t=T(),h=[];
-  if(s.name==='Ecotekne-Campus')h.push(t.hintArr);
+  if(s.arr)h.push(t.hintArr);
   else if(!s.C&&s.E&&s.name!=='City Terminal')h.push(t.hintE);
   else if(!s.E&&s.C)h.push(t.hintC);
   if(s.name==='Alvar Aalto'||s.name.startsWith('Ospedale'))h.push(t.hintFew);
