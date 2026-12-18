@@ -13,3 +13,6 @@ PRODUCT.md
 # Sistema di design per Impeccable (DESIGN.md e dati): resta solo sul Mac
 DESIGN.md
 .impeccable/
+
+# grafo di graphify (solo sul Mac)
+graphify-out/
