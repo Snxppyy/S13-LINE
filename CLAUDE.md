@@ -21,6 +21,23 @@ Qui sotto solo ciò che riguarda Claude.
 - **Sbloccare**: se un compito è `bloccato` (Grok ha fallito 2 volte), trova la causa e scrivi la correzione sotto "Correzione di Claude" nel compito, rimettendolo `da fare`. Il lavoro torna a Grok, non alla revisione.
 - **Rivedere**: sulla pull request di Grok guarda il diff e controlla bene la sezione "Da controllare" e le parti delicate (dati e calcolo degli orari, `build.py`/`sw.js`, cosa resta salvato sul telefono, testi solo in una lingua, risorse esterne). Il resto basta scorrerlo. Dimmi in parole semplici se si può pubblicare o cosa va corretto (le correzioni diventano compiti in `PLAN.md`).
 
+## L'app per telefono
+
+Esiste anche un'app React Native/Expo in `~/S13-LINE-app` (repo `Snxppyy/S13-LINE-app`). Questo sito resta la **fonte** di orari, fermate, calcolo e strade: se cambiano qui, vanno riportati là (comandi nel suo `CLAUDE.md`). Una mappa dei due progetti, del 18/12/2026, è in `~/S13-grafo/graphify-out/`.
+
+## Caso di prova Porta Napoli
+
+Il controllo 2 di `AGENTS.md`, pronto da lanciare dalla cartella del sito:
+
+```bash
+node --input-type=module -e "
+import {STOPS,next3,realDay,hm} from './js/calcolo.js';
+const s=STOPS.find(x=>x.name==='Porta Napoli'),g=realDay(2026,12,17);
+for(const d of ['E','C'])console.log(d,next3(s,d,g,977).map(x=>hm(x.t)).join(' '))"
+```
+
+Deve stampare `E 16:26 16:39 16:50` e `C 16:18 16:31 16:42`.
+
 ## Skill approvate
 
 - **Skill di Emil Kowalski** (plugin `emil@emilkowalski`, installato l'11/12/2026 da github.com/emilkowalski/skills): approvate da Sosa per la grafica, le animazioni e la rifinitura dell'app. Usale quando lavori sull'aspetto, in particolare:
